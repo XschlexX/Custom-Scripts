@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LEA Shared Helpers
 // @namespace    lea-tools
-// @version      1.0.27
+// @version      1.0.28
 // @description  Gemeinsame Hilfsfunktionen und Konstanten für LEA Assistant Skripte.
 // @author       DonSanchos
 // @match        https://game.logistics-empire.com/*
@@ -41,7 +41,6 @@ if (typeof window.LEA_CONFIG === 'undefined') {
         storagePrefix: '(LS)',
         limitedStoragePrefix: '(LMS)',
         customFilterPrefix: '',
-        customFilterLabel: 'Custom',
         renamePrefixes: '(AF), (LIM), (MS)',
         minEmptyPercentage: 30,
         maxOrderDeliveryTimeMinutes: 15,

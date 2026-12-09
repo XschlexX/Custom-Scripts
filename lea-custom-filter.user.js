@@ -2,12 +2,12 @@
 // @name         LEA Custom Filter
 // @namespace    lea-tools
 // @author       DonSanchos
-// @version      1.2.0
+// @version      1.2.1
 // @match        https://game.logistics-empire.com/*
 // @description  Fügt einen Filter in der Gebäudeübersicht hinzu, um nur Gebäude mit gestoppter Produktionslinie anzuzeigen.
 // @run-at       document-idle
 // @grant        none
-// @require      https://raw.githubusercontent.com/XschlexX/Custom-Scripts/main/lea-shared-helpers.js?v=1.0.25
+// @require      https://raw.githubusercontent.com/XschlexX/Custom-Scripts/main/lea-shared-helpers.js?v=1.0.28
 // @updateURL    https://raw.githubusercontent.com/XschlexX/Custom-Scripts/main/lea-custom-filter.user.js
 // @downloadURL  https://raw.githubusercontent.com/XschlexX/Custom-Scripts/main/lea-custom-filter.user.js
 // ==/UserScript==
@@ -553,7 +553,8 @@
         // --- 4. CF Button (Custom Filter - Rechts) ---
         if (!document.getElementById(CF_BTN_ID)) {
             const cfPrefix = (window.LEA_CONFIG && window.LEA_CONFIG.settings && window.LEA_CONFIG.settings.customFilterPrefix) || '';
-            const cfLabel = (window.LEA_CONFIG && window.LEA_CONFIG.settings && window.LEA_CONFIG.settings.customFilterLabel) || 'Custom';
+            // Button-Label = Custom-Prefix ohne umschließende Klammern, z. B. "(TFA)" -> "TFA"
+            const cfLabel = cfPrefix.replace(/^[(\[{<]+|[)\]}>]+$/g, '').trim() || 'Custom';
             const cfBtn = createSearchFilterButton(CF_BTN_ID, cfPrefix, '🏷️', cfLabel);
             buildingTypeDiv.appendChild(cfBtn);
         }
@@ -566,7 +567,7 @@
     // INIT & OBSERVER
     // -----------------------------------------------------------------------
     function init() {
-        console.log('[LEA Custom Filter] Initialisiert v1.2.0 (Filter-Buttons)');
+        console.log('[LEA Custom Filter] Initialisiert v1.2.1 (Filter-Buttons)');
 
         injectFilterButtons();
         applyFilter();

@@ -2,12 +2,12 @@
 // @name         LEA Settings
 // @namespace    lea-tools
 // @author       DonSanchos
-// @version      1.0.14
+// @version      1.0.15
 // @match        https://game.logistics-empire.com/*
 // @description  Zentrales Einstellungs-Modal für alle LEA Skripte.
 // @run-at       document-idle
 // @grant        none
-// @require      https://raw.githubusercontent.com/XschlexX/Custom-Scripts/main/lea-shared-helpers.js?v=1.0.27
+// @require      https://raw.githubusercontent.com/XschlexX/Custom-Scripts/main/lea-shared-helpers.js?v=1.0.28
 // @updateURL    https://raw.githubusercontent.com/XschlexX/Custom-Scripts/main/lea-settings.user.js
 // @downloadURL  https://raw.githubusercontent.com/XschlexX/Custom-Scripts/main/lea-settings.user.js
 // ==/UserScript==
@@ -166,7 +166,7 @@
         // Setting: Custom-Prefix
         const customPrefixRow = createSettingRow({
             icon: '🏷️',
-            label: 'Custom-Prefix',
+            label: 'Custom-Prefix (Filter-Button)',
             type: 'text',
             value: LEA_CONFIG.settings.customFilterPrefix || '',
             placeholder: '(CF)'
@@ -174,16 +174,6 @@
         panels.general.appendChild(customPrefixRow.row);
         inputs.customFilterPrefix = customPrefixRow.input;
 
-        // Setting: Custom-Label
-        const customLabelRow = createSettingRow({
-            icon: '✏️',
-            label: 'Custom-Label',
-            type: 'text',
-            value: LEA_CONFIG.settings.customFilterLabel || '',
-            placeholder: 'Custom'
-        });
-        panels.general.appendChild(customLabelRow.row);
-        inputs.customFilterLabel = customLabelRow.input;
 
         // Setting: Umbenennen-Prefixe (Komma-getrennt)
         const renamePrefixesRow = createSettingRow({
@@ -348,7 +338,6 @@
             storagePrefix: inputs.storagePrefix.value.trim() || LEA_CONFIG.SETTINGS_DEFAULTS.storagePrefix,
             limitedStoragePrefix: inputs.limitedStoragePrefix.value.trim() || '(LMS)',
             customFilterPrefix: inputs.customFilterPrefix.value.trim(),
-            customFilterLabel: inputs.customFilterLabel.value.trim() || (LEA_CONFIG.SETTINGS_DEFAULTS && LEA_CONFIG.SETTINGS_DEFAULTS.customFilterLabel) || 'Custom',
             renamePrefixes: inputs.renamePrefixes.value.trim() || '(AF), (LIM), (MS)',
             minEmptyPercentage: parseInt(inputs.minEmptyPercentage.value) || LEA_CONFIG.SETTINGS_DEFAULTS.minEmptyPercentage,
             maxOrderDeliveryTimeMinutes: parseInt(inputs.maxOrderDeliveryTimeMinutes.value) || LEA_CONFIG.SETTINGS_DEFAULTS.maxOrderDeliveryTimeMinutes,
