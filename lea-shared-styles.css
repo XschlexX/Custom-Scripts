@@ -84,6 +84,15 @@
     line-height: 1.15 !important;
 }
 
+/* Rename Prefix Buttons (Gebäude-Umbenennen-Dialog) */
+.lea-rename-prefix-row {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    margin-top: 12px !important;
+}
+
 /* Next Match Auto-Scroll Navigation Button (Filter) */
 .lea-next-match-btn {
     position: absolute !important;

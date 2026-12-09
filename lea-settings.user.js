@@ -2,12 +2,12 @@
 // @name         LEA Settings
 // @namespace    lea-tools
 // @author       DonSanchos
-// @version      1.0.12
+// @version      1.0.13
 // @match        https://game.logistics-empire.com/*
 // @description  Zentrales Einstellungs-Modal für alle LEA Skripte.
 // @run-at       document-idle
 // @grant        none
-// @require      https://raw.githubusercontent.com/XschlexX/Custom-Scripts/main/lea-shared-helpers.js?v=1.0.25
+// @require      https://raw.githubusercontent.com/XschlexX/Custom-Scripts/main/lea-shared-helpers.js?v=1.0.26
 // @updateURL    https://raw.githubusercontent.com/XschlexX/Custom-Scripts/main/lea-settings.user.js
 // @downloadURL  https://raw.githubusercontent.com/XschlexX/Custom-Scripts/main/lea-settings.user.js
 // ==/UserScript==
@@ -174,6 +174,17 @@
         panels.general.appendChild(customLabelRow.row);
         inputs.customFilterLabel = customLabelRow.input;
 
+        // Setting: Umbenennen-Prefixe (Komma-getrennt)
+        const renamePrefixesRow = createSettingRow({
+            icon: '🔤',
+            label: 'Umbenennen-Prefixe (Komma-getrennt)',
+            type: 'text',
+            value: LEA_CONFIG.settings.renamePrefixes || '(AF), (LIM), (MS)',
+            placeholder: '(AF), (LIM), (MS)'
+        });
+        panels.general.appendChild(renamePrefixesRow.row);
+        inputs.renamePrefixes = renamePrefixesRow.input;
+
         // --- TAB 2: Refill & Transport ---
         // Setting: Min. freie Kapazität (%)
         const minEmptyRow = createSettingRow({
@@ -326,6 +337,7 @@
             storagePrefix: inputs.storagePrefix.value.trim() || LEA_CONFIG.SETTINGS_DEFAULTS.storagePrefix,
             customFilterPrefix: inputs.customFilterPrefix.value.trim(),
             customFilterLabel: inputs.customFilterLabel.value.trim() || (LEA_CONFIG.SETTINGS_DEFAULTS && LEA_CONFIG.SETTINGS_DEFAULTS.customFilterLabel) || 'Custom',
+            renamePrefixes: inputs.renamePrefixes.value.trim() || '(AF), (LIM), (MS)',
             minEmptyPercentage: parseInt(inputs.minEmptyPercentage.value) || LEA_CONFIG.SETTINGS_DEFAULTS.minEmptyPercentage,
             maxOrderDeliveryTimeMinutes: parseInt(inputs.maxOrderDeliveryTimeMinutes.value) || LEA_CONFIG.SETTINGS_DEFAULTS.maxOrderDeliveryTimeMinutes,
             maxSupplyDeliveryTimeMinutes: parseInt(inputs.maxSupplyDeliveryTimeMinutes.value) || LEA_CONFIG.SETTINGS_DEFAULTS.maxSupplyDeliveryTimeMinutes,
