@@ -240,6 +240,37 @@
     color: white !important;
 }
 
+/* Auto-Menü (Gebäudeübersicht): Dropdown rechtsbündig, Einträge in voller Breite */
+.lea-auto-menu-dropdown {
+    left: auto !important;
+    right: 0 !important;
+    min-width: 200px !important;
+}
+
+.lea-auto-menu-item {
+    width: 100% !important;
+    justify-content: flex-start !important;
+    gap: 8px !important;
+}
+
+/* Icon + Label in Injektions-Buttons */
+.lea-injected-btn-icon {
+    font-size: 16px !important;
+    line-height: 1 !important;
+    display: block !important;
+}
+
+.lea-injected-btn-label {
+    font-size: 10px !important;
+    line-height: 1.1 !important;
+    display: block !important;
+    font-weight: 600 !important;
+}
+
+.lea-auto-menu-item .lea-injected-btn-label {
+    font-size: 13px !important;
+}
+
 /* Building Filters - Highlight & Dim states */
 .lea-building-active-match {
     opacity: 1 !important;

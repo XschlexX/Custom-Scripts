@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LEA Shared Helpers
 // @namespace    lea-tools
-// @version      1.0.26
+// @version      1.0.27
 // @description  Gemeinsame Hilfsfunktionen und Konstanten für LEA Assistant Skripte.
 // @author       DonSanchos
 // @match        https://game.logistics-empire.com/*
@@ -39,6 +39,7 @@ if (typeof window.LEA_CONFIG === 'undefined') {
     window.LEA_CONFIG.SETTINGS_DEFAULTS = {
         buildingPrefix: '(AF)',
         storagePrefix: '(LS)',
+        limitedStoragePrefix: '(LMS)',
         customFilterPrefix: '',
         customFilterLabel: 'Custom',
         renamePrefixes: '(AF), (LIM), (MS)',
@@ -115,6 +116,39 @@ if (typeof window.LEA_CONFIG === 'undefined') {
 }
 
 var LEA_CONFIG = window.LEA_CONFIG;
+
+// =========================================================================
+// AUTO-MENÜ REGISTRY
+// Skripte melden ihre Automatisierung hier an, lea-auto-menu.user.js rendert das Menü.
+// item: { id, icon, label, title (String|Funktion), onClick, order }
+// =========================================================================
+if (!window.LEA_AUTO_MENU) {
+    window.LEA_AUTO_MENU = {
+        items: [],
+        register(item) {
+            const entry = { order: 100, running: false, ...item };
+            const idx = this.items.findIndex(i => i.id === entry.id);
+            if (idx >= 0) {
+                entry.running = this.items[idx].running;
+                this.items[idx] = entry;
+            } else {
+                this.items.push(entry);
+            }
+            this.items.sort((a, b) => a.order - b.order);
+            this.notify();
+        },
+        setRunning(id, running) {
+            const item = this.items.find(i => i.id === id);
+            if (!item || item.running === running) return;
+            item.running = running;
+            this.notify();
+        },
+        notify() {
+            document.dispatchEvent(new CustomEvent('lea-auto-menu-changed'));
+        }
+    };
+}
+var LEA_AUTO_MENU = window.LEA_AUTO_MENU;
 
 // =========================================================================
 // GEMEINSAME HILFSFUNKTIONEN

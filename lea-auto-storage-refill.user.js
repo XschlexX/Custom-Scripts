@@ -2,12 +2,12 @@
 // @name         LEA Auto Storage Refill
 // @namespace    lea-tools
 // @author       DonSanchos
-// @version      1.0.2
+// @version      1.0.3
 // @match        https://game.logistics-empire.com/*
 // @description  Automatisiert das Befüllen von Zwischenlagern (Präfix (LS)) über das Auto Fill Goods Skript.
 // @run-at       document-idle
 // @grant        none
-// @require      https://raw.githubusercontent.com/XschlexX/Custom-Scripts/main/lea-shared-helpers.js?v=1.0.12
+// @require      https://raw.githubusercontent.com/XschlexX/Custom-Scripts/main/lea-shared-helpers.js?v=1.0.27
 // @updateURL    https://raw.githubusercontent.com/XschlexX/Custom-Scripts/main/lea-auto-storage-refill.user.js
 // @downloadURL  https://raw.githubusercontent.com/XschlexX/Custom-Scripts/main/lea-auto-storage-refill.user.js
 // ==/UserScript==
@@ -18,7 +18,7 @@
     // =========================================================================
     // KONFIGURATION & ZUSTANDS-VARIABLEN
     // =========================================================================
-    const INJECT_BTN_ID = 'lea-storage-refill-btn';
+    const MENU_ITEM_ID = 'storage-refill';
     const FLOATING_STOP_BTN_ID = 'lea-storage-floating-stop-btn';
 
     let isAutoRunning = false;
@@ -35,107 +35,41 @@
     }
 
     /**
-     * Initialisiert das Userscript und startet den MutationObserver.
+     * Initialisiert das Userscript und meldet die Funktion im LEA Auto-Menü an.
      */
     function init() {
-        console.log('[LEA Auto Storage Refill] Initialisiert v1.0.1 (Lager-Automatik)');
-        injectStartButton();
-
-        let isHandlingMutations = false;
-        const observer = new MutationObserver(() => {
-            if (!isHandlingMutations) {
-                isHandlingMutations = true;
-                requestAnimationFrame(() => {
-                    injectStartButton();
-                    isHandlingMutations = false;
-                });
-            }
-        });
-
-        observer.observe(document.body, { childList: true, subtree: true });
-
-        // Event-Listener für live Einstellungsänderungen
-        document.addEventListener('lea-settings-changed', (e) => {
-            const btn = document.getElementById(INJECT_BTN_ID);
-            if (btn && e.detail && e.detail.storagePrefix) {
-                btn.title = `Automatische Lager-Auffüllung für alle ${e.detail.storagePrefix} Gebäude starten`;
-                console.log('[LEA Auto Storage Refill] Button-Titel aktualisiert auf Prefix:', e.detail.storagePrefix);
-            }
+        console.log('[LEA Auto Storage Refill] Initialisiert (Auto-Menü)');
+        LEA_AUTO_MENU.register({
+            id: MENU_ITEM_ID,
+            order: 10,
+            icon: '📦',
+            label: 'Storage',
+            title: () => `Automatische Lager-Auffüllung für alle ${LEA_CONFIG.settings.storagePrefix} Gebäude starten`,
+            onClick: handleMenuClick
         });
     }
 
     // =========================================================================
-    // BUTTON INJEKTION & UI CONTROL
+    // MENÜ-EINTRAG & UI CONTROL
     // =========================================================================
 
     /**
-     * Injiziert den "Auto Fill"-Button in das UI des Spiels (in die Gebäudeübersicht).
+     * Klick auf den Menü-Eintrag: startet den Ablauf bzw. fordert den Stopp an, falls er läuft.
      */
-    function injectStartButton() {
-        const isBuildingOverview = !!document.querySelector('[data-tutorial-id="filter_by_building_type"]');
-
-        if (!isBuildingOverview) {
-            const existing = document.getElementById(INJECT_BTN_ID);
-            if (existing) existing.remove();
-            return;
-        }
-
-        if (document.getElementById(INJECT_BTN_ID)) return;
-
-        // Versuche den Auto-Refill-Button zu finden, um uns daneben zu platzieren
-        const supplyBtn = document.getElementById('lea-supply-refill-btn');
-        const blueprintBtn = document.querySelector('button[data-tutorial-id="building-list-item-add"]');
-
-        if (!blueprintBtn && !supplyBtn) return;
-
-        const btn = document.createElement('button');
-        btn.id = INJECT_BTN_ID;
-        btn.type = 'button';
-        btn.className = 'bb-base-button variant--neutral size--md shape--square theme--light lea-injected-btn';
+    function handleMenuClick() {
         if (isAutoRunning) {
-            btn.classList.add('lea-btn-running');
-        }
-        btn.title = `Automatische Lager-Auffüllung für alle ${LEA_CONFIG.settings.storagePrefix} Gebäude starten`;
-
-        const inner = document.createElement('div');
-        inner.className = 'relative flex size-full items-center justify-center lea-injected-btn-inner';
-        inner.innerHTML = isAutoRunning ? 'STOP' : '<span style="font-size: 16px; line-height: 1; display: block;">📦</span><span style="font-size: 10px; line-height: 1.1; display: block; font-weight: 600;">Storage</span>';
-        btn.appendChild(inner);
-
-        btn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            if (isAutoRunning) {
-                stopRequested = true;
-            } else {
-                executeStorageRefill();
-            }
-        });
-
-        // Wenn der Auto-Supply-Button da ist, setzen wir uns links daneben, sonst neben den Blueprint-Button
-        if (supplyBtn) {
-            supplyBtn.parentNode.insertBefore(btn, supplyBtn);
+            stopRequested = true;
         } else {
-            blueprintBtn.parentNode.insertBefore(btn, blueprintBtn);
+            executeStorageRefill();
         }
     }
 
     /**
-     * Aktualisiert den Status des Injektions-Buttons und des Floating-Stop-Buttons.
+     * Aktualisiert den Laufzustand im Auto-Menü und den Floating-Stop-Button.
      * @param {boolean} running - Ob der Prozess aktuell läuft.
      */
     function updateStartButtonState(running) {
-        const btn = document.getElementById(INJECT_BTN_ID);
-        if (btn) {
-            const inner = btn.querySelector('div');
-            if (inner) {
-                inner.innerHTML = running ? 'STOP' : '<span style="font-size: 16px; line-height: 1; display: block;">📦</span><span style="font-size: 10px; line-height: 1.1; display: block; font-weight: 600;">Storage</span>';
-                if (running) {
-                    btn.classList.add('lea-btn-running');
-                } else {
-                    btn.classList.remove('lea-btn-running');
-                }
-            }
-        }
+        LEA_AUTO_MENU.setRunning(MENU_ITEM_ID, running);
         updateFloatingStopButton(running);
     }
 
