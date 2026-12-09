@@ -2,9 +2,9 @@
 // @name         LEA Custom Filter
 // @namespace    lea-tools
 // @author       DonSanchos
-// @version      1.2.1
+// @version      1.3.0
 // @match        https://game.logistics-empire.com/*
-// @description  Fügt einen Filter in der Gebäudeübersicht hinzu, um nur Gebäude mit gestoppter Produktionslinie anzuzeigen.
+// @description  Fasst alle Gebäude-Filter (Produktion pausiert, Fusion, Storage, Direct-Storage, Supply, Custom) in einem Trichter-Dropdown der Gebäudeübersicht zusammen.
 // @run-at       document-idle
 // @grant        none
 // @require      https://raw.githubusercontent.com/XschlexX/Custom-Scripts/main/lea-shared-helpers.js?v=1.0.28
@@ -20,9 +20,6 @@
     // -----------------------------------------------------------------------
         const FILTER_BAR_SELECTOR = '.bb-filter-and-sort-bar';
     const INJECT_BTN_ID = 'lea-custom-stop-filter-btn';
-    const AF_BTN_ID = 'lea-filter-af-btn';
-    const LS_BTN_ID = 'lea-filter-ls-btn';
-    const CF_BTN_ID = 'lea-filter-cf-btn';
     const NEXT_BTN_ID = 'lea-custom-next-btn';
     const BUILDING_CARD_SELECTOR = '.building-card';
     const STOP_ICON_SELECTOR = 'img[src*="icon_blocked"]';
@@ -39,16 +36,6 @@
     let lastMatchScrollTop = null; // scrollTop-Wert, bei dem der letzte Treffer oben lag
     let lastMatchHeight = 200;  // Höhe des letzten Treffer-Gebäudes (Schätzwert als Fallback)
 
-    // Hilfsfunktion: Alle injizierten Such-Buttons entfernen
-    function removeSearchButtons() {
-        const afBtn = document.getElementById(AF_BTN_ID);
-        if (afBtn) afBtn.remove();
-        const lsBtn = document.getElementById(LS_BTN_ID);
-        if (lsBtn) lsBtn.remove();
-        const cfBtn = document.getElementById(CF_BTN_ID);
-        if (cfBtn) cfBtn.remove();
-    }
-
     // -----------------------------------------------------------------------
     // GLOBALER KLICK-LISTENER (für Dropdown)
     // -----------------------------------------------------------------------
@@ -58,7 +45,6 @@
             const container = document.getElementById(INJECT_BTN_ID);
             if (container) {
                 container.remove();
-                removeSearchButtons();
                 injectFilterButtons();
             }
         }
@@ -269,141 +255,61 @@
     }
 
     // -----------------------------------------------------------------------
-    // UI: Filter-Buttons erstellen und verwalten
+    // PREFIX-FILTER (Suche im Spiel) & BUTTON-STATUS
     // -----------------------------------------------------------------------
 
-    function createSearchFilterButton(id, prefix, icon, labelText) {
-        const btn = document.createElement('button');
-        btn.id = id;
-        btn.type = 'button';
-        
-        btn.title = prefix 
-            ? `Suche nach ${prefix} (${labelText}) filtern/zurücksetzen`
-            : `Filter (${labelText}) - In den Einstellungen konfigurieren`;
-        btn.className = 'bb-base-button size--md shape--square theme--light lea-injected-btn';
-
-        const inner = document.createElement('div');
-        inner.className = 'relative flex size-full items-center justify-center lea-injected-btn-inner';
-        inner.innerHTML = `<span style="font-size: 16px; line-height: 1; display: block;">${icon}</span><span style="font-size: 10px; line-height: 1.1; display: block; font-weight: 600;">${labelText}</span>`;
-        btn.appendChild(inner);
-
-        btn.addEventListener('click', async (e) => {
-            e.stopPropagation();
-            let currentPrefix = prefix;
-            if (id === CF_BTN_ID) {
-                currentPrefix = (window.LEA_CONFIG && window.LEA_CONFIG.settings && window.LEA_CONFIG.settings.customFilterPrefix) || '';
-            } else if (id === LS_BTN_ID) {
-                currentPrefix = (window.LEA_CONFIG && window.LEA_CONFIG.settings && window.LEA_CONFIG.settings.storagePrefix) || '(LS)';
-            } else if (id === AF_BTN_ID) {
-                currentPrefix = (window.LEA_CONFIG && window.LEA_CONFIG.settings && window.LEA_CONFIG.settings.buildingPrefix) || '(AF)';
-            }
-
-            if (!currentPrefix) {
-                if (typeof showToast === 'function') {
-                    showToast('⚠️ Bitte zuerst einen Custom-Prefix in den Einstellungen eintragen!');
-                }
-                return;
-            }
-
-            if (typeof toggleSearchFilter === 'function') {
-                await toggleSearchFilter(currentPrefix);
-                updateFilterButtonsState();
-            } else {
-                console.error('[LEA Custom Filter] toggleSearchFilter nicht definiert!');
-            }
-        });
-
-        return btn;
+    /** Prefix-Filter, die im Dropdown angeboten werden (Prefixe aus den LEA-Einstellungen). */
+    function getPrefixFilters() {
+        const settings = (window.LEA_CONFIG && window.LEA_CONFIG.settings) || {};
+        const filters = [
+            { icon: '📦', label: 'Storage', prefix: settings.storagePrefix || '(LS)' },
+            { icon: '🏬', label: 'Direct-Storage', prefix: settings.limitedStoragePrefix || '(LMS)' },
+            { icon: '🏭', label: 'Supply', prefix: settings.buildingPrefix || '(AF)' }
+        ];
+        const customPrefix = settings.customFilterPrefix || '';
+        if (customPrefix) {
+            // Label = Custom-Prefix ohne umschließende Klammern, z. B. "(TFA)" -> "TFA"
+            const customLabel = customPrefix.replace(/^[(\[{<]+|[)\]}>]+$/g, '').trim() || 'Custom';
+            filters.push({ icon: '🏷️', label: customLabel, prefix: customPrefix });
+        }
+        return filters;
     }
 
-    function updateFilterButtonsState() {
+    /** Liefert den aktuell aktiven Suchtext der Gebäudeübersicht (auch wenn das Suchfeld gerade zu ist). */
+    function getActiveSearchText() {
         const searchInput = document.querySelector('input[placeholder*="Suche"], input[placeholder*="Name"], .bb-filter-and-sort-bar input');
         const searchBtn = document.querySelector('[data-tutorial-id="filter_by_search"]');
-        
+
         // Prüfen, ob die Suche im Spiel aktiv markiert ist (weißer Button)
         const isSearchActive = searchBtn ? (searchBtn.getAttribute('active') === 'true' || searchBtn.classList.contains('variant--normal')) : false;
 
-        let currentSearchVal = '';
         if (searchInput) {
-            currentSearchVal = searchInput.value.trim();
-            if (currentSearchVal) {
-                lastActiveSearchPrefix = currentSearchVal;
-            } else {
-                lastActiveSearchPrefix = null;
-            }
+            lastActiveSearchPrefix = searchInput.value.trim() || null;
         } else if (!isSearchActive) {
             // Wenn die Suche nicht mehr aktiv ist, Zustand zurücksetzen
             lastActiveSearchPrefix = null;
         }
+        return lastActiveSearchPrefix || '';
+    }
 
-        const activePrefix = lastActiveSearchPrefix || '';
+    function isPrefixActive(prefix, activeSearchText) {
+        return !!prefix && activeSearchText.toUpperCase().includes(prefix.toUpperCase());
+    }
 
-        // Präfixe aus LEA_CONFIG laden
-        const afPrefix = (window.LEA_CONFIG && window.LEA_CONFIG.settings && window.LEA_CONFIG.settings.buildingPrefix) || '(AF)';
-        const lsPrefix = (window.LEA_CONFIG && window.LEA_CONFIG.settings && window.LEA_CONFIG.settings.storagePrefix) || '(LS)';
-        const cfPrefix = (window.LEA_CONFIG && window.LEA_CONFIG.settings && window.LEA_CONFIG.settings.customFilterPrefix) || '';
+    /** Hebt den Trichter-Button hervor, sobald irgendein Filter aktiv ist. */
+    function updateFilterButtonsState() {
+        const customBtn = document.querySelector(`#${INJECT_BTN_ID} > button`);
+        if (!customBtn) return;
 
-        // 1. Custom Button Zustand
-        const customBtn = document.querySelector(`#${INJECT_BTN_ID} button`);
-        if (customBtn) {
-            const hasAnyFilterActive = Object.values(activeFilters).some(v => v);
-            const inner = customBtn.querySelector('.lea-injected-btn-inner');
-            
-            if (hasAnyFilterActive) {
-                customBtn.classList.remove('variant--neutral');
-                customBtn.classList.add('variant--normal', 'lea-filter-btn-active');
-                if (inner) inner.classList.add('lea-filter-btn-inner-active');
-            } else {
-                customBtn.classList.remove('variant--normal', 'lea-filter-btn-active');
-                customBtn.classList.add('variant--neutral');
-                if (inner) inner.classList.remove('lea-filter-btn-inner-active');
-            }
-        }
+        const activeSearchText = getActiveSearchText();
+        const hasAnyFilterActive = Object.values(activeFilters).some(v => v) ||
+            getPrefixFilters().some(f => isPrefixActive(f.prefix, activeSearchText));
+        const inner = customBtn.querySelector('.lea-injected-btn-inner');
 
-        // 2. LS Button Zustand (Storage - Links)
-        const lsBtn = document.getElementById(LS_BTN_ID);
-        if (lsBtn) {
-            const inner = lsBtn.querySelector('.lea-injected-btn-inner');
-            if (activePrefix.toUpperCase().includes(lsPrefix.toUpperCase())) {
-                lsBtn.classList.remove('variant--neutral');
-                lsBtn.classList.add('variant--normal', 'lea-filter-btn-active');
-                if (inner) inner.classList.add('lea-filter-btn-inner-active');
-            } else {
-                lsBtn.classList.remove('variant--normal', 'lea-filter-btn-active');
-                lsBtn.classList.add('variant--neutral');
-                if (inner) inner.classList.remove('lea-filter-btn-inner-active');
-            }
-        }
-
-        // 3. AF Button Zustand (Supply - Mitte)
-        const afBtn = document.getElementById(AF_BTN_ID);
-        if (afBtn) {
-            const inner = afBtn.querySelector('.lea-injected-btn-inner');
-            if (activePrefix.toUpperCase().includes(afPrefix.toUpperCase())) {
-                afBtn.classList.remove('variant--neutral');
-                afBtn.classList.add('variant--normal', 'lea-filter-btn-active');
-                if (inner) inner.classList.add('lea-filter-btn-inner-active');
-            } else {
-                afBtn.classList.remove('variant--normal', 'lea-filter-btn-active');
-                afBtn.classList.add('variant--neutral');
-                if (inner) inner.classList.remove('lea-filter-btn-inner-active');
-            }
-        }
-
-        // 4. CF Button Zustand (Custom Filter - Rechts)
-        const cfBtn = document.getElementById(CF_BTN_ID);
-        if (cfBtn) {
-            const inner = cfBtn.querySelector('.lea-injected-btn-inner');
-            if (cfPrefix && activePrefix.toUpperCase().includes(cfPrefix.toUpperCase())) {
-                cfBtn.classList.remove('variant--neutral');
-                cfBtn.classList.add('variant--normal', 'lea-filter-btn-active');
-                if (inner) inner.classList.add('lea-filter-btn-inner-active');
-            } else {
-                cfBtn.classList.remove('variant--normal', 'lea-filter-btn-active');
-                cfBtn.classList.add('variant--neutral');
-                if (inner) inner.classList.remove('lea-filter-btn-inner-active');
-            }
-        }
+        customBtn.classList.toggle('variant--neutral', !hasAnyFilterActive);
+        customBtn.classList.toggle('variant--normal', hasAnyFilterActive);
+        customBtn.classList.toggle('lea-filter-btn-active', hasAnyFilterActive);
+        if (inner) inner.classList.toggle('lea-filter-btn-inner-active', hasAnyFilterActive);
     }
 
     // -----------------------------------------------------------------------
@@ -413,7 +319,6 @@
         if (!isBuildingOverviewOpen()) {
             const existing = document.getElementById(INJECT_BTN_ID);
             if (existing) existing.remove();
-            removeSearchButtons();
             return;
         }
 
@@ -462,14 +367,11 @@
                 const item = document.createElement('div');
                 item.className = 'flex cursor-pointer items-center gap-1.5 select-none';
 
-                const toggleBgClass = isActive ? 'bg-toggle-bg-on border-toggle-outline-on' : 'bg-toggle-bg-off border-toggle-outline-off';
-                const toggleDotClass = isActive ? 'bg-toggle-on translate-x-[24px]' : 'bg-toggle-off translate-x-0';
-
                 item.innerHTML = `
                     <div class="size-9 shrink-0 flex items-center justify-center text-xl">${emojiIcon}</div>
                     <span class="text-p1-500 flex-1">${labelText}</span>
-                    <div class="bg-content-box-bg relative h-[24px] w-[48px] rounded-full border transition duration-150 ease-in-out ${toggleBgClass}">
-                        <div class="absolute top-[2px] left-[2px] aspect-square h-[18px] rounded-full transition duration-150 ease-in-out ${toggleDotClass}"></div>
+                    <div class="lea-toggle ${isActive ? 'lea-toggle-on' : ''}">
+                        <div class="lea-toggle-dot"></div>
                     </div>
                 `;
 
@@ -499,7 +401,6 @@
                 if (activeFilters.paused) startAutoScroll(); else stopAutoScroll();
                 isDropdownOpen = false;
                 container.remove();
-                removeSearchButtons();
                 injectFilterButtons();
             });
             dropdownContent.appendChild(itemStop);
@@ -514,10 +415,25 @@
                 if (activeFilters.fusion) startAutoScroll(); else stopAutoScroll();
                 isDropdownOpen = false;
                 container.remove();
-                removeSearchButtons();
                 injectFilterButtons();
             });
             dropdownContent.appendChild(itemFusion);
+
+            // Trennlinie
+            dropdownContent.appendChild(createDivider());
+
+            // 3. Optionen: Prefix-Filter (Suche im Spiel) – Storage, Direct-Storage, Supply, Custom
+            const activeSearchText = getActiveSearchText();
+            getPrefixFilters().forEach(filter => {
+                const item = createFilterItem(filter.label, filter.label, filter.icon, isPrefixActive(filter.prefix, activeSearchText), async () => {
+                    isDropdownOpen = false;
+                    container.remove();
+                    await toggleSearchFilter(filter.prefix);
+                    injectFilterButtons();
+                });
+                item.title = `Suche nach ${filter.prefix} filtern/zurücksetzen`;
+                dropdownContent.appendChild(item);
+            });
 
             dropdown.appendChild(dropdownContent);
             container.appendChild(dropdown);
@@ -528,35 +444,11 @@
                 isDropdownOpen = !isDropdownOpen;
                 // Container neu laden für frisches Styling
                 container.remove();
-                removeSearchButtons();
                 injectFilterButtons();
             });
 
             // In das Div neben den anderen Button einfügen
             buildingTypeDiv.appendChild(container);
-        }
-
-        // --- 2. LS Button (Storage - Links) ---
-        if (!document.getElementById(LS_BTN_ID)) {
-            const lsPrefix = (window.LEA_CONFIG && window.LEA_CONFIG.settings && window.LEA_CONFIG.settings.storagePrefix) || '(LS)';
-            const lsBtn = createSearchFilterButton(LS_BTN_ID, lsPrefix, '📦', 'Storage');
-            buildingTypeDiv.appendChild(lsBtn);
-        }
-
-        // --- 3. AF Button (Supply - Mitte) ---
-        if (!document.getElementById(AF_BTN_ID)) {
-            const afPrefix = (window.LEA_CONFIG && window.LEA_CONFIG.settings && window.LEA_CONFIG.settings.buildingPrefix) || '(AF)';
-            const afBtn = createSearchFilterButton(AF_BTN_ID, afPrefix, '🏭', 'Supply');
-            buildingTypeDiv.appendChild(afBtn);
-        }
-
-        // --- 4. CF Button (Custom Filter - Rechts) ---
-        if (!document.getElementById(CF_BTN_ID)) {
-            const cfPrefix = (window.LEA_CONFIG && window.LEA_CONFIG.settings && window.LEA_CONFIG.settings.customFilterPrefix) || '';
-            // Button-Label = Custom-Prefix ohne umschließende Klammern, z. B. "(TFA)" -> "TFA"
-            const cfLabel = cfPrefix.replace(/^[(\[{<]+|[)\]}>]+$/g, '').trim() || 'Custom';
-            const cfBtn = createSearchFilterButton(CF_BTN_ID, cfPrefix, '🏷️', cfLabel);
-            buildingTypeDiv.appendChild(cfBtn);
         }
 
         // Zustände aktualisieren
@@ -567,7 +459,7 @@
     // INIT & OBSERVER
     // -----------------------------------------------------------------------
     function init() {
-        console.log('[LEA Custom Filter] Initialisiert v1.2.1 (Filter-Buttons)');
+        console.log('[LEA Custom Filter] Initialisiert v1.3.0 (Filter-Dropdown)');
 
         injectFilterButtons();
         applyFilter();
@@ -592,7 +484,8 @@
 
         // Event-Listener für live Einstellungsänderungen
         document.addEventListener('lea-settings-changed', () => {
-            removeSearchButtons();
+            const container = document.getElementById(INJECT_BTN_ID);
+            if (container) container.remove();
             injectFilterButtons();
         });
     }
