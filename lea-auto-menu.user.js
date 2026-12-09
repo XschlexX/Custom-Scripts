@@ -2,7 +2,7 @@
 // @name         LEA Auto Menu
 // @namespace    lea-tools
 // @author       DonSanchos
-// @version      1.0.0
+// @version      1.0.1
 // @match        https://game.logistics-empire.com/*
 // @description  Fasst die Auto-Funktionen (Storage, Supply, ...) in der Gebäudeübersicht in einem Button mit Untermenü zusammen.
 // @run-at       document-idle
@@ -25,14 +25,14 @@
 
     let isOpen = false;
 
-    // Platzhalter: Befüllung der LMS-Zwischenlager (Funktion folgt später)
+    // Platzhalter: Direct-Storage (LMS-Zwischenlager befüllen) (Funktion folgt später)
     LEA_AUTO_MENU.register({
         id: 'lms-storage-refill',
-        order: 30,
+        order: 15,
         icon: '🏬',
-        label: 'LMS-Lager',
+        label: 'Direct-Storage',
         title: () => `Alle ${LEA_CONFIG.settings.limitedStoragePrefix || '(LMS)'} Zwischenlager befüllen (noch nicht implementiert)`,
-        onClick: () => showToast('LMS-Lager: noch nicht implementiert')
+        onClick: () => showToast('Direct-Storage: noch nicht implementiert')
     });
 
     // -----------------------------------------------------------------------
@@ -142,7 +142,7 @@
     // INIT & OBSERVER
     // -----------------------------------------------------------------------
     function init() {
-        console.log('[LEA Auto Menu] Initialisiert v1.0.0');
+        console.log('[LEA Auto Menu] Initialisiert v1.0.1');
         ensureMenu();
 
         let isHandlingMutations = false;
