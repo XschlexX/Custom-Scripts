@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LEA Shared Helpers
 // @namespace    lea-tools
-// @version      1.0.28
+// @version      1.0.29
 // @description  Gemeinsame Hilfsfunktionen und Konstanten für LEA Assistant Skripte.
 // @author       DonSanchos
 // @match        https://game.logistics-empire.com/*
@@ -658,7 +658,8 @@ function getBuildingName(card, prefix) {
 // Schaltet einen Suchfilter um: Wenn das Suchfeld bereits genau das Präfix enthält,
 // wird die Suche gelöscht. Andernfalls wird die Suche mit dem Präfix gestartet.
 async function toggleSearchFilter(prefix) {
-    let searchInput = document.querySelector('input[placeholder*="Suche"], input[placeholder*="Name"], .bb-filter-and-sort-bar input');
+    const SEARCH_INPUT_SELECTOR = 'input[placeholder*="Suche"], input[placeholder*="Name"], .bb-filter-and-sort-bar input';
+    let searchInput = document.querySelector(SEARCH_INPUT_SELECTOR);
 
     // Falls die Suche nicht offen ist, öffnen wir sie zuerst
     if (!searchInput) {
@@ -689,6 +690,16 @@ async function toggleSearchFilter(prefix) {
 
                 const searchBtn = document.querySelector('[data-tutorial-id="filter_by_search"]');
                 if (searchBtn) simulateClick(searchBtn);
+            }
+
+            // Suchzeile ausblenden: Falls sie noch offen ist, das rote X (Such-Button) anklicken
+            await wait(100);
+            if (document.querySelector(SEARCH_INPUT_SELECTOR)) {
+                const closeSearchBtn = document.querySelector('[data-tutorial-id="filter_by_search"]');
+                if (closeSearchBtn) {
+                    simulateClick(closeSearchBtn);
+                    await waitForElementToDisappear(SEARCH_INPUT_SELECTOR, 1500);
+                }
             }
         } else {
             // Wenn die Suche nicht aktiv ist, setzen wir das Präfix

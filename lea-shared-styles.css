@@ -240,6 +240,13 @@
     color: white !important;
 }
 
+/* Trennlinie zwischen Filter-Gruppen im Dropdown */
+.lea-filter-divider {
+    width: 100% !important;
+    height: 1px !important;
+    background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.45), transparent) !important;
+}
+
 /* Ein/Aus-Schalter in den Filter-Dropdowns (unabhängig von den Tailwind-Klassen des Spiels) */
 .lea-toggle {
     position: relative !important;

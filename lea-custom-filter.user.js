@@ -2,12 +2,12 @@
 // @name         LEA Custom Filter
 // @namespace    lea-tools
 // @author       DonSanchos
-// @version      1.3.0
+// @version      1.3.1
 // @match        https://game.logistics-empire.com/*
 // @description  Fasst alle Gebäude-Filter (Produktion pausiert, Fusion, Storage, Direct-Storage, Supply, Custom) in einem Trichter-Dropdown der Gebäudeübersicht zusammen.
 // @run-at       document-idle
 // @grant        none
-// @require      https://raw.githubusercontent.com/XschlexX/Custom-Scripts/main/lea-shared-helpers.js?v=1.0.28
+// @require      https://raw.githubusercontent.com/XschlexX/Custom-Scripts/main/lea-shared-helpers.js?v=1.0.29
 // @updateURL    https://raw.githubusercontent.com/XschlexX/Custom-Scripts/main/lea-custom-filter.user.js
 // @downloadURL  https://raw.githubusercontent.com/XschlexX/Custom-Scripts/main/lea-custom-filter.user.js
 // ==/UserScript==
@@ -386,11 +386,7 @@
             // --- Hilfsfunktion für Divider ---
             function createDivider() {
                 const div = document.createElement('div');
-                div.className = 'w-full';
-                div.innerHTML = `
-                    <div class="h-[1px] w-full bg-linear-to-r from-transparent via-white to-transparent opacity-30"></div>
-                    <div class="h-[1px] w-full bg-linear-to-r from-transparent via-black to-transparent opacity-50"></div>
-                `;
+                div.className = 'lea-filter-divider';
                 return div;
             }
 
@@ -459,7 +455,7 @@
     // INIT & OBSERVER
     // -----------------------------------------------------------------------
     function init() {
-        console.log('[LEA Custom Filter] Initialisiert v1.3.0 (Filter-Dropdown)');
+        console.log('[LEA Custom Filter] Initialisiert v1.3.1 (Filter-Dropdown)');
 
         injectFilterButtons();
         applyFilter();
