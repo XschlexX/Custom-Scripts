@@ -2,9 +2,9 @@
 // @name         LEA Auto Supply Refill
 // @namespace    lea-tools
 // @author       DonSanchos
-// @version      1.1.25
+// @version      1.2.0
 // @match        https://game.logistics-empire.com/*
-// @description  Automatisiert das Auffüllen von Rohstofflagern für Fabriken mit (AF) Präfix.
+// @description  Automatisiert das Auffüllen von Rohstofflagern: Supply (Fabriken mit (AF) Präfix) und Direct-Storage (Zwischenlager mit (LMS) Präfix).
 // @run-at       document-idle
 // @grant        none
 // @require      https://raw.githubusercontent.com/XschlexX/Custom-Scripts/main/lea-shared-helpers.js?v=1.0.27
@@ -18,7 +18,25 @@
     // =========================================================================
     // KONFIGURATION & ZUSTANDS-VARIABLEN
     // =========================================================================
-    const MENU_ITEM_ID = 'supply-refill';
+    // Refill-Jobs: gleicher Ablauf, nur mit unterschiedlichem Prefix aus den Einstellungen
+    const REFILL_JOBS = [
+        {
+            id: 'direct-storage-refill',
+            order: 15,
+            icon: '🏬',
+            label: 'Direct-Storage',
+            getPrefix: () => LEA_CONFIG.settings.limitedStoragePrefix || '(LMS)',
+            getTitle: (prefix) => `Automatischen Nachschub für alle ${prefix} Zwischenlager starten`
+        },
+        {
+            id: 'supply-refill',
+            order: 20,
+            icon: '🏭',
+            label: 'Supply',
+            getPrefix: () => LEA_CONFIG.settings.buildingPrefix || '(AF)',
+            getTitle: (prefix) => `Automatischen Rohstoff-Nachschub für alle ${prefix} Gebäude starten`
+        }
+    ];
     const FLOATING_STOP_BTN_ID = 'lea-supply-floating-stop-btn';
 
     let isAutoRunning = false;
@@ -38,14 +56,16 @@
      * Initialisiert das Userscript und meldet die Funktion im LEA Auto-Menü an.
      */
     function init() {
-        console.log('[LEA Auto Supply Refill] Initialisiert (Auto-Menü)');
-        LEA_AUTO_MENU.register({
-            id: MENU_ITEM_ID,
-            order: 20,
-            icon: '🏭',
-            label: 'Supply',
-            title: () => `Automatischen Rohstoff-Nachschub für alle ${LEA_CONFIG.settings.buildingPrefix} Gebäude starten`,
-            onClick: handleMenuClick
+        console.log('[LEA Auto Supply Refill] Initialisiert (Auto-Menü: Supply, Direct-Storage)');
+        REFILL_JOBS.forEach(job => {
+            LEA_AUTO_MENU.register({
+                id: job.id,
+                order: job.order,
+                icon: job.icon,
+                label: job.label,
+                title: () => job.getTitle(job.getPrefix()),
+                onClick: () => handleMenuClick(job)
+            });
         });
     }
 
@@ -54,30 +74,33 @@
     // =========================================================================
 
     /**
-     * Klick auf den Menü-Eintrag: startet den Ablauf bzw. fordert den Stopp an, falls er läuft.
+     * Klick auf einen Menü-Eintrag: startet den Ablauf bzw. fordert den Stopp an, falls er läuft.
+     * @param {object} job - Der angeklickte Refill-Job (siehe REFILL_JOBS).
      */
-    function handleMenuClick() {
+    function handleMenuClick(job) {
         if (isAutoRunning) {
             stopRequested = true;
         } else {
-            executeAutoRefill();
+            executeAutoRefill(job);
         }
     }
 
     /**
      * Aktualisiert den Laufzustand im Auto-Menü und den Floating-Stop-Button.
      * @param {boolean} running - Ob der Prozess aktuell läuft.
+     * @param {object} job - Der laufende Refill-Job.
      */
-    function updateStartButtonState(running) {
-        LEA_AUTO_MENU.setRunning(MENU_ITEM_ID, running);
-        updateFloatingStopButton(running);
+    function updateStartButtonState(running, job) {
+        LEA_AUTO_MENU.setRunning(job.id, running);
+        updateFloatingStopButton(running, job);
     }
 
     /**
      * Erstellt oder entfernt den schwebenden Stop-Button.
      * @param {boolean} running - Ob der Prozess aktuell läuft.
+     * @param {object} job - Der laufende Refill-Job.
      */
-    function updateFloatingStopButton(running) {
+    function updateFloatingStopButton(running, job) {
         let btn = document.getElementById(FLOATING_STOP_BTN_ID);
 
         if (!running) {
@@ -89,7 +112,7 @@
             btn = document.createElement('button');
             btn.id = FLOATING_STOP_BTN_ID;
             btn.className = 'lea-floating-stop-btn';
-            btn.textContent = '🛑 STOP Auto Refill';
+            btn.textContent = `🛑 STOP ${job.label}`;
 
             btn.addEventListener('click', (e) => {
                 e.preventDefault();
@@ -110,15 +133,17 @@
     // =========================================================================
 
     /**
-     * Hauptfunktion zur Durchführung des automatischen Rohstoff-Auffüllens.
+     * Hauptfunktion zur Durchführung des automatischen Auffüllens.
+     * @param {object} job - Der Refill-Job (Supply oder Direct-Storage), bestimmt Prefix und Beschriftung.
      * @returns {Promise<void>}
      */
-    async function executeAutoRefill() {
+    async function executeAutoRefill(job) {
         if (isAutoRunning) return;
         isAutoRunning = true;
         stopRequested = false;
-        updateStartButtonState(true);
-        showToast('Auto Refill gestartet...');
+        updateStartButtonState(true, job);
+        showToast(`${job.label} gestartet...`);
+        const prefix = job.getPrefix();
 
         const stats = {
             total: 0,
@@ -131,7 +156,7 @@
 
         try {
             // Suche einmalig am Start ausführen
-            const searchSuccess = await triggerSearch(LEA_CONFIG.settings.buildingPrefix);
+            const searchSuccess = await triggerSearch(prefix);
             if (!searchSuccess) {
                 showToast('Fehler: Suche konnte nicht gestartet werden.');
                 return;
@@ -146,7 +171,7 @@
             while (true) {
                 if (stopRequested) break;
 
-                const next = await waitForNextCard(lastProcessedIndex, LEA_CONFIG.settings.buildingPrefix);
+                const next = await waitForNextCard(lastProcessedIndex, prefix);
                 if (!next) {
                     console.log(`[LEA Supply Refill] Kein höherer Index als ${lastProcessedIndex} gefunden. Ende der Liste.`);
                     break;
@@ -164,7 +189,7 @@
                 } else if (result === 'skipped_time') {
                     stats.skippedTime++;
                     consecutiveFailures = 0;
-                    const bName = getBuildingName(next.card, LEA_CONFIG.settings.buildingPrefix);
+                    const bName = getBuildingName(next.card, prefix);
                     stats.skippedTimeNames.push(bName);
                 } else if (result === 'failed') {
                     stats.failed++;
@@ -188,13 +213,13 @@
             await clearSearch();
 
             if (stopRequested) {
-                showToast('Auto Refill gestoppt.');
+                showToast(`${job.label} gestoppt.`);
             } else {
-                showToast('Auto Refill abgeschlossen!');
+                showToast(`${job.label} abgeschlossen!`);
             }
 
             if (stats.total > 0) {
-                showRefillReportModal(stats);
+                showRefillReportModal(stats, job.label);
             }
 
         } catch (e) {
@@ -203,7 +228,7 @@
         } finally {
             isAutoRunning = false;
             stopRequested = false;
-            updateStartButtonState(false);
+            updateStartButtonState(false, job);
         }
     }
 
@@ -393,8 +418,9 @@
      * @param {number} stats.alreadyFull - Bereits volle Gebäude.
      * @param {number} stats.skippedTime - Aufgrund zu langer Lieferzeit übersprungene Gebäude.
      * @param {number} stats.failed - Fehlerhafte Gebäude.
+     * @param {string} jobLabel - Name des Refill-Jobs für den Titel.
      */
-    function showRefillReportModal(stats) {
+    function showRefillReportModal(stats, jobLabel) {
         // Altes Modal entfernen falls vorhanden
         const existing = document.getElementById('lea-refill-report-modal');
         if (existing) existing.remove();
@@ -408,7 +434,7 @@
 
         const title = document.createElement('h3');
         title.className = 'lea-modal-title';
-        title.textContent = '🔄 Auto Refill Report';
+        title.textContent = `🔄 ${jobLabel} Report`;
         modal.appendChild(title);
 
         const list = document.createElement('div');
