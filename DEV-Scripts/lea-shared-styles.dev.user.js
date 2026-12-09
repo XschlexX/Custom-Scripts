@@ -6,6 +6,6 @@
 // @run-at       document-start
 // @grant        GM_getResourceText
 // @grant        GM_addStyle
-// @resource     LEA_STYLES file:///d:/Clouds/OneDrive/Apps/Tampermonkey/Logistics-Empire-Scripts/lea-shared-styles.css
-// @require      file:///d:/Clouds/OneDrive/Apps/Tampermonkey/Logistics-Empire-Scripts/lea-shared-styles.user.js
+// @resource     LEA_STYLES file:///c:/Users/DonSanchos/Documents/DEV-Local/Scripts/Logistics-Empire-Scripts/lea-shared-styles.css
+// @require      file:///c:/Users/DonSanchos/Documents/DEV-Local/Scripts/Logistics-Empire-Scripts/lea-shared-styles.user.js
 // ==/UserScript==
