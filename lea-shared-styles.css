@@ -93,6 +93,13 @@
     margin-top: 12px !important;
 }
 
+/* Allowed Goods: Verteilen-Button im "Erlaubte Waren"-Dialog */
+.lea-allowed-goods-row {
+    display: flex !important;
+    justify-content: center !important;
+    padding: 0 6px 6px 6px !important;
+}
+
 /* Next Match Auto-Scroll Navigation Button (Filter) */
 .lea-next-match-btn {
     position: absolute !important;
