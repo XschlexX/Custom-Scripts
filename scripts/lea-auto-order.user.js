@@ -465,34 +465,6 @@
     // UI: AUTO-START BUTTON (HANDELSZENTRUM) & FLOATING STOP
     // =========================================================================
 
-    function updateFloatingStopButton(running) {
-        let btn = document.getElementById('lef-floating-stop-btn');
-
-        if (!running) {
-            if (btn) btn.remove();
-            return;
-        }
-
-        if (!btn) {
-            btn = document.createElement('button');
-            btn.id = 'lef-floating-stop-btn';
-            btn.className = 'lea-floating-stop-btn';
-            btn.textContent = '🛑 STOP Auto-Ablauf';
-
-            btn.addEventListener('click', (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                console.log('[LEF Auto Order] Stop angefordert über Floating Button!');
-                showToast('Auto-Ablauf wird abgebrochen...');
-                stopRequested = true;
-                btn.textContent = 'Stoppt...';
-                btn.classList.add('lea-btn-disabled');
-            });
-
-            document.body.appendChild(btn);
-        }
-    }
-
     function updateAutoStartButtonState(running) {
         const btn = document.getElementById(INJECT_BTN_ID);
         if (btn) {
@@ -507,7 +479,7 @@
             }
         }
 
-        updateFloatingStopButton(running);
+        updateFloatingStopButton('lea-order-floating-stop-btn', running, '🛑 STOP Auto-Ablauf', () => { stopRequested = true; });
     }
 
     function injectAutoStartButton() {

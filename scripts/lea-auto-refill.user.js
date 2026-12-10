@@ -89,40 +89,7 @@
      */
     function updateStartButtonState(running, job) {
         LEA_AUTO_MENU.setRunning(job.id, running);
-        updateFloatingStopButton(running, job);
-    }
-
-    /**
-     * Erstellt oder entfernt den schwebenden Stop-Button.
-     * @param {boolean} running - Ob der Prozess aktuell läuft.
-     * @param {object} job - Der laufende Refill-Job.
-     */
-    function updateFloatingStopButton(running, job) {
-        let btn = document.getElementById(FLOATING_STOP_BTN_ID);
-
-        if (!running) {
-            if (btn) btn.remove();
-            return;
-        }
-
-        if (!btn) {
-            btn = document.createElement('button');
-            btn.id = FLOATING_STOP_BTN_ID;
-            btn.className = 'lea-floating-stop-btn';
-            btn.textContent = `🛑 STOP ${job.label}`;
-
-            btn.addEventListener('click', (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                console.log('[LEA Supply Refill] Stop angefordert über Floating Button!');
-                showToast('Ablauf wird abgebrochen...');
-                stopRequested = true;
-                btn.textContent = 'Stoppt...';
-                btn.classList.add('lea-btn-disabled');
-            });
-
-            document.body.appendChild(btn);
-        }
+        updateFloatingStopButton(FLOATING_STOP_BTN_ID, running, `🛑 STOP ${job.label}`, () => { stopRequested = true; });
     }
 
     // =========================================================================
@@ -226,7 +193,7 @@
             }
 
             if (stats.total > 0) {
-                showRefillReportModal(stats, job.label);
+                showRefillReportModal(stats, { title: `🔄 ${job.label} Report` });
             }
 
         } catch (e) {
@@ -409,119 +376,6 @@
             await wait(50);
         }
         return false;
-    }
-
-
-
-    // =========================================================================
-    // UI: REPORT / STATISTIK MODAL
-    // =========================================================================
-
-    /**
-     * Zeigt das Statistik-Modal am Ende des Durchlaufs an.
-     * @param {object} stats - Statistiken des Durchlaufs.
-     * @param {number} stats.total - Gesamt geprüfte Gebäude.
-     * @param {number} stats.refilled - Erfolgreich aufgefüllte Gebäude.
-     * @param {number} stats.alreadyFull - Bereits volle Gebäude.
-     * @param {number} stats.skippedTime - Aufgrund zu langer Lieferzeit übersprungene Gebäude.
-     * @param {number} stats.failed - Fehlerhafte Gebäude.
-     * @param {string} jobLabel - Name des Refill-Jobs für den Titel.
-     */
-    function showRefillReportModal(stats, jobLabel) {
-        // Altes Modal entfernen falls vorhanden
-        const existing = document.getElementById('lea-refill-report-modal');
-        if (existing) existing.remove();
-
-        const overlay = document.createElement('div');
-        overlay.id = 'lea-refill-report-modal';
-        overlay.className = 'lea-modal-overlay';
-
-        const modal = document.createElement('div');
-        modal.className = 'lea-modal';
-
-        const title = document.createElement('h3');
-        title.className = 'lea-modal-title';
-        title.textContent = `🔄 ${jobLabel} Report`;
-        modal.appendChild(title);
-
-        const list = document.createElement('div');
-        list.className = 'lea-modal-list';
-
-        const items = [
-            { label: 'Gesamt geprüfte Gebäude', value: stats.total, color: '#f7fafc', icon: '🏢' },
-            { label: 'Erfolgreich aufgefüllt', value: stats.refilled, color: '#4ade80', icon: '✅' },
-            { label: 'Bereits voll / kein Bedarf', value: stats.alreadyFull, color: '#94a3b8', icon: '⚪' },
-            { label: 'Übersprungen (Zeit zu lang)', value: stats.skippedTime, color: '#fbbf24', icon: '⏳' }
-        ];
-
-        if (stats.failed > 0) {
-            items.push({ label: 'Fehlerhaft / Ladefehler', value: stats.failed, color: '#f87171', icon: '⚠️' });
-        }
-
-        items.forEach(item => {
-            const row = document.createElement('div');
-            row.className = 'lea-modal-row';
-
-            const labelSpan = document.createElement('span');
-            labelSpan.className = 'lea-modal-label';
-            labelSpan.innerHTML = `<span>${item.icon}</span> <span>${item.label}</span>`;
-
-            const valSpan = document.createElement('span');
-            valSpan.className = 'lea-modal-value';
-            valSpan.style.color = item.color;
-            valSpan.textContent = item.value;
-
-            row.appendChild(labelSpan);
-            row.appendChild(valSpan);
-            list.appendChild(row);
-        });
-
-        if (stats.skippedTimeNames && stats.skippedTimeNames.length > 0) {
-            const separator = document.createElement('div');
-            separator.style.margin = '12px 0 8px 0';
-            separator.style.borderTop = '1px dashed #4b5563';
-            list.appendChild(separator);
-
-            const detailsTitle = document.createElement('div');
-            detailsTitle.style.fontSize = '0.875rem';
-            detailsTitle.style.fontWeight = 'bold';
-            detailsTitle.style.color = '#fbbf24';
-            detailsTitle.style.marginBottom = '6px';
-            detailsTitle.textContent = '⏳ Übersprungene Gebäude (Zeit zu lang):';
-            list.appendChild(detailsTitle);
-
-            stats.skippedTimeNames.forEach(name => {
-                const row = document.createElement('div');
-                row.className = 'lea-modal-row';
-                row.style.paddingLeft = '12px';
-                row.style.fontSize = '0.85rem';
-                row.style.color = '#d1d5db';
-                row.style.justifyContent = 'flex-start';
-                
-                const bullet = document.createElement('span');
-                bullet.textContent = '• ' + name;
-                
-                row.appendChild(bullet);
-                list.appendChild(row);
-            });
-        }
-
-        modal.appendChild(list);
-
-        const btnContainer = document.createElement('div');
-        btnContainer.className = 'lea-modal-btn-container';
-
-        const closeBtn = document.createElement('button');
-        closeBtn.className = 'lea-modal-close-btn';
-        closeBtn.textContent = 'Schließen';
-        closeBtn.addEventListener('click', () => {
-            overlay.remove();
-        });
-
-        btnContainer.appendChild(closeBtn);
-        modal.appendChild(btnContainer);
-        overlay.appendChild(modal);
-        document.body.appendChild(overlay);
     }
 
 })();

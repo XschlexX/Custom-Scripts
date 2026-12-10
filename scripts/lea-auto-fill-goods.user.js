@@ -6,7 +6,7 @@
 // @match        https://game.logistics-empire.com/*
 // @description  Füllt Waren im Lager gleichmäßig bis zur maximalen Kapazität auf.
 // @grant        none
-// @require      https://gist.githubusercontent.com/XschlexX/78f39700e68ad2adac12565ef1014e13/raw/lea-shared-helpers.js
+// @require      https://gist.githubusercontent.com/XschlexX/78f39700e68ad2adac12565ef1014e13/raw/lea-shared-helpers.js?v=1.0.31
 // @updateURL    https://gist.githubusercontent.com/XschlexX/78f39700e68ad2adac12565ef1014e13/raw/lea-auto-fill-goods.user.js
 // @downloadURL  https://gist.githubusercontent.com/XschlexX/78f39700e68ad2adac12565ef1014e13/raw/lea-auto-fill-goods.user.js
 // ==/UserScript==

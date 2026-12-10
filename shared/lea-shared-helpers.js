@@ -556,6 +556,146 @@ async function simulateTyping(element, text) {
     await wait(30);
 }
 
+// Zeigt (running=true) oder entfernt (running=false) den schwebenden Stop-Button.
+// onStop wird beim Klick aufgerufen; der Button wechselt danach auf "Stoppt...".
+function updateFloatingStopButton(id, running, label, onStop) {
+    let btn = document.getElementById(id);
+
+    if (!running) {
+        if (btn) btn.remove();
+        return;
+    }
+    if (btn) return;
+
+    btn = document.createElement('button');
+    btn.id = id;
+    btn.className = 'lea-floating-stop-btn';
+    btn.textContent = label;
+
+    btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        showToast('Ablauf wird abgebrochen...');
+        onStop();
+        btn.textContent = 'Stoppt...';
+        btn.classList.add('lea-btn-disabled');
+    });
+
+    document.body.appendChild(btn);
+}
+
+/**
+ * Zeigt das Statistik-Modal am Ende eines Refill-Durchlaufs an.
+ * @param {object} stats - { total, refilled, alreadyFull, skippedTime, skippedTimeNames, failed }
+ * @param {object} [options]
+ * @param {string} [options.title] - Titel des Modals.
+ * @param {string} [options.totalLabel] - Beschriftung für "Gesamt geprüft".
+ * @param {string} [options.fullLabel] - Beschriftung für "Bereits voll / kein Bedarf".
+ * @param {string} [options.skippedHeading] - Überschrift der Liste übersprungener Einträge.
+ */
+function showRefillReportModal(stats, options = {}) {
+    const {
+        title: titleText = '🔄 Refill Report',
+        totalLabel = 'Gesamt geprüfte Gebäude',
+        fullLabel = 'Bereits voll / kein Bedarf',
+        skippedHeading = 'Übersprungene Gebäude (Zeit zu lang):'
+    } = options;
+    // Altes Modal entfernen falls vorhanden
+    const existing = document.getElementById('lea-refill-report-modal');
+    if (existing) existing.remove();
+
+    const overlay = document.createElement('div');
+    overlay.id = 'lea-refill-report-modal';
+    overlay.className = 'lea-modal-overlay';
+
+    const modal = document.createElement('div');
+    modal.className = 'lea-modal';
+
+    const title = document.createElement('h3');
+    title.className = 'lea-modal-title';
+    title.textContent = titleText;
+    modal.appendChild(title);
+
+    const list = document.createElement('div');
+    list.className = 'lea-modal-list';
+
+    const items = [
+        { label: totalLabel, value: stats.total, color: '#f7fafc', icon: '🏢' },
+        { label: 'Erfolgreich aufgefüllt', value: stats.refilled, color: '#4ade80', icon: '✅' },
+        { label: fullLabel, value: stats.alreadyFull, color: '#94a3b8', icon: '⚪' },
+        { label: 'Übersprungen (Zeit zu lang)', value: stats.skippedTime, color: '#fbbf24', icon: '⏳' }
+    ];
+
+    if (stats.failed > 0) {
+        items.push({ label: 'Fehlerhaft / Ladefehler', value: stats.failed, color: '#f87171', icon: '⚠️' });
+    }
+
+    items.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'lea-modal-row';
+
+        const labelSpan = document.createElement('span');
+        labelSpan.className = 'lea-modal-label';
+        labelSpan.innerHTML = `<span>${item.icon}</span> <span>${item.label}</span>`;
+
+        const valSpan = document.createElement('span');
+        valSpan.className = 'lea-modal-value';
+        valSpan.style.color = item.color;
+        valSpan.textContent = item.value;
+
+        row.appendChild(labelSpan);
+        row.appendChild(valSpan);
+        list.appendChild(row);
+    });
+
+    if (stats.skippedTimeNames && stats.skippedTimeNames.length > 0) {
+        const separator = document.createElement('div');
+        separator.style.margin = '12px 0 8px 0';
+        separator.style.borderTop = '1px dashed #4b5563';
+        list.appendChild(separator);
+
+        const detailsTitle = document.createElement('div');
+        detailsTitle.style.fontSize = '0.875rem';
+        detailsTitle.style.fontWeight = 'bold';
+        detailsTitle.style.color = '#fbbf24';
+        detailsTitle.style.marginBottom = '6px';
+        detailsTitle.textContent = `⏳ ${skippedHeading}`;
+        list.appendChild(detailsTitle);
+
+        stats.skippedTimeNames.forEach(name => {
+            const row = document.createElement('div');
+            row.className = 'lea-modal-row';
+            row.style.paddingLeft = '12px';
+            row.style.fontSize = '0.85rem';
+            row.style.color = '#d1d5db';
+            row.style.justifyContent = 'flex-start';
+            
+            const bullet = document.createElement('span');
+            bullet.textContent = '• ' + name;
+            
+            row.appendChild(bullet);
+            list.appendChild(row);
+        });
+    }
+
+    modal.appendChild(list);
+
+    const btnContainer = document.createElement('div');
+    btnContainer.className = 'lea-modal-btn-container';
+
+    const closeBtn = document.createElement('button');
+    closeBtn.className = 'lea-modal-close-btn';
+    closeBtn.textContent = 'Schließen';
+    closeBtn.addEventListener('click', () => {
+        overlay.remove();
+    });
+
+    btnContainer.appendChild(closeBtn);
+    modal.appendChild(btnContainer);
+    overlay.appendChild(modal);
+    document.body.appendChild(overlay);
+}
+
 // Klickt auf den Zurück-Button, um zur vorherigen Ansicht zu gelangen
 async function goBack() {
     const backBtn = getBackButton() ||
