@@ -42,6 +42,12 @@ Installation in Tampermonkey über die Raw-URL:
 https://gist.githubusercontent.com/XschlexX/78f39700e68ad2adac12565ef1014e13/raw/<name>.user.js
 ```
 
+Alle Skripte auf einmal installieren (öffnet die Installationsseiten als Tabs, dort jeweils "Installieren" klicken):
+
+```
+powershell -File tools\install-scripts.ps1
+```
+
 ## Entwicklung
 
 - Die DEV-Skripte aus `dev/` in Tampermonkey installieren. In Chrome muss "Zugriff auf Datei-URLs zulassen" aktiviert sein.
