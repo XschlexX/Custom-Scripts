@@ -2,12 +2,12 @@
 // @name         LEA Auto Supply Refill
 // @namespace    lea-tools
 // @author       DonSanchos
-// @version      1.2.0
+// @version      1.3.0
 // @match        https://game.logistics-empire.com/*
 // @description  Automatisiert das Auffüllen von Rohstofflagern: Supply (Fabriken mit (AF) Präfix) und Direct-Storage (Zwischenlager mit (LMS) Präfix).
 // @run-at       document-idle
 // @grant        none
-// @require      https://raw.githubusercontent.com/XschlexX/Custom-Scripts/main/lea-shared-helpers.js?v=1.0.27
+// @require      https://raw.githubusercontent.com/XschlexX/Custom-Scripts/main/lea-shared-helpers.js?v=1.0.30
 // @updateURL    https://raw.githubusercontent.com/XschlexX/Custom-Scripts/main/lea-auto-supply-refill.user.js
 // @downloadURL  https://raw.githubusercontent.com/XschlexX/Custom-Scripts/main/lea-auto-supply-refill.user.js
 // ==/UserScript==
@@ -25,6 +25,7 @@
             order: 15,
             icon: '🏬',
             label: 'Direct-Storage',
+            checkStorageFill: true, // Kachel zeigt Lagerfüllstand -> vor dem Betreten prüfen
             getPrefix: () => LEA_CONFIG.settings.limitedStoragePrefix || '(LMS)',
             getTitle: (prefix) => `Automatischen Nachschub für alle ${prefix} Zwischenlager starten`
         },
@@ -144,6 +145,7 @@
         updateStartButtonState(true, job);
         showToast(`${job.label} gestartet...`);
         const prefix = job.getPrefix();
+        const minEmpty = LEA_CONFIG.settings.minEmptyPercentage ?? 30;
 
         const stats = {
             total: 0,
@@ -178,6 +180,15 @@
                 }
 
                 stats.total++;
+
+                // Bei Lagern vor dem Betreten prüfen, ob genug Platz frei ist ("Lager voll" / zu wenig frei)
+                if (job.checkStorageFill && !isStorageEmptyEnough(next.card, minEmpty)) {
+                    stats.alreadyFull++;
+                    consecutiveFailures = 0;
+                    lastProcessedIndex = next.index;
+                    continue;
+                }
+
                 const result = await processBuildingCard(next);
 
                 if (result === 'success') {

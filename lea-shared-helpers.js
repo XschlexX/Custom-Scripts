@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LEA Shared Helpers
 // @namespace    lea-tools
-// @version      1.0.29
+// @version      1.0.30
 // @description  Gemeinsame Hilfsfunktionen und Konstanten für LEA Assistant Skripte.
 // @author       DonSanchos
 // @match        https://game.logistics-empire.com/*
@@ -631,6 +631,77 @@ async function waitForNextCard(lastProcessedIndex, prefix) {
         await wait(100);
     }
     return indexedCards.find(item => item.index > lastProcessedIndex) || null;
+}
+
+// Parst Füllstandszahlen aus Lager-Kacheln (z.B. "366", "4.000" oder "40K")
+function parseLocalStorageNumber(str) {
+    if (!str) return 0;
+    str = str.trim().toLowerCase();
+
+    let multiplier = 1;
+    if (str.endsWith('k')) {
+        multiplier = 1000;
+        str = str.slice(0, -1);
+    }
+
+    if (multiplier > 1) {
+        str = str.replace(/,/g, '.');
+    } else {
+        str = str.replace(/\./g, '').replace(/,/g, '.');
+    }
+
+    return (parseFloat(str) || 0) * multiplier;
+}
+
+// Prüft anhand der Lager-Kachel ("568/40K Frei" oder "Lager voll"), ob mindestens
+// minEmptyPercentage Prozent frei sind. Ohne erkennbares Label wird true geliefert (zur Sicherheit betreten).
+function isStorageEmptyEnough(card, minEmptyPercentage) {
+    if (!card) return false;
+
+    // 1. Leaf-Element mit dem Status-Label suchen
+    const leafElements = Array.from(card.querySelectorAll('*')).filter(el => el.children.length === 0);
+    const storageLabel = leafElements.find(el => {
+        const t = el.textContent.trim().toLowerCase();
+        return t.includes('lager voll') || t.includes('/');
+    });
+
+    // 2. Label-Text isolieren (Fallback: alle Leaf-Texte zusammenfügen)
+    const labelText = storageLabel
+        ? storageLabel.textContent.replace(/\s+/g, ' ').trim()
+        : leafElements.map(el => el.textContent.trim()).filter(Boolean).join(' ');
+
+    const lowerText = labelText.toLowerCase();
+
+    // 3. Explizit "Lager voll"
+    if (lowerText.includes('lager voll')) {
+        console.log(`[LEA] Kachel ("${labelText.substring(0, 35)}..."): Lager ist voll (0% frei). Überspringe.`);
+        return false;
+    }
+
+    // 4. Zahlenpaar "X / Y" auswerten
+    const match = labelText.match(/([\d.,]+[kK]?)\s*\/\s*([\d.,]+[kK]?)/);
+    if (match) {
+        const val1 = parseLocalStorageNumber(match[1]);
+        const val2 = parseLocalStorageNumber(match[2]);
+
+        if (val2 > 0) {
+            let freeAmount = val1;
+            const totalCapacity = val2;
+
+            // Falls die erste Zahl die belegte Menge darstellt (z.B. 39.736 / 40.000 belegt)
+            if (val1 > totalCapacity / 2 && !lowerText.includes('frei')) {
+                freeAmount = Math.max(0, totalCapacity - val1);
+            }
+
+            const freePercentage = (freeAmount / totalCapacity) * 100;
+            const matchesMinLimit = freePercentage >= minEmptyPercentage;
+            console.log(`[LEA] Kachel: Frei ${freeAmount}/${totalCapacity} (${freePercentage.toFixed(1)}%). Benötigt: ${minEmptyPercentage}% -> ${matchesMinLimit ? 'Befüllen!' : 'Überspringen'}`);
+            return matchesMinLimit;
+        }
+    }
+
+    console.log(`[LEA] Kein eindeutiges Lager-Statuslabel auf Kachel erkannt ("${labelText.substring(0, 50)}"). Betrete zur Sicherheit.`);
+    return true;
 }
 
 // Ermittelt den Namen des Gebäudes aus einer Gebäudekarte (Kachel)

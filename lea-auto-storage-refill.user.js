@@ -2,12 +2,12 @@
 // @name         LEA Auto Storage Refill
 // @namespace    lea-tools
 // @author       DonSanchos
-// @version      1.0.3
+// @version      1.0.4
 // @match        https://game.logistics-empire.com/*
-// @description  Automatisiert das Befüllen von Zwischenlagern (Präfix (LS)) über das Auto Fill Goods Skript.
+// @description  Automatisiert das Befüllen von Zwischenlagern (Präfix (MS)) über das Auto Fill Goods Skript.
 // @run-at       document-idle
 // @grant        none
-// @require      https://raw.githubusercontent.com/XschlexX/Custom-Scripts/main/lea-shared-helpers.js?v=1.0.27
+// @require      https://raw.githubusercontent.com/XschlexX/Custom-Scripts/main/lea-shared-helpers.js?v=1.0.30
 // @updateURL    https://raw.githubusercontent.com/XschlexX/Custom-Scripts/main/lea-auto-storage-refill.user.js
 // @downloadURL  https://raw.githubusercontent.com/XschlexX/Custom-Scripts/main/lea-auto-storage-refill.user.js
 // ==/UserScript==
@@ -103,87 +103,6 @@
 
             document.body.appendChild(btn);
         }
-    }
-
-    // =========================================================================
-    // HILFSFUNKTIONEN FÜR GEBÄUDEAUSWERTUNG
-    // =========================================================================
-
-    /**
-     * Hilfsfunktion zum Parsen von Füllstandszahlen (z.B. "366" oder "4.000").
-     */
-    function parseLocalStorageNumber(str) {
-        if (!str) return 0;
-        str = str.trim().toLowerCase();
-
-        let multiplier = 1;
-        if (str.endsWith('k')) {
-            multiplier = 1000;
-            str = str.slice(0, -1);
-        }
-
-        if (multiplier > 1) {
-            str = str.replace(/,/g, '.');
-        } else {
-            str = str.replace(/\./g, '').replace(/,/g, '.');
-        }
-
-        return (parseFloat(str) || 0) * multiplier;
-    }
-
-    /**
-     * Analysiert eine Gebäudekarte auf der Übersicht und prüft, ob das Lager leer genug ist.
-     * @param {HTMLElement} card - Die Gebäudekarte im DOM.
-     * @param {number} minEmptyPercentage - Der konfigurierte Grenzwert.
-     * @returns {boolean} True, wenn das Lager zu mindestens minEmptyPercentage leer ist.
-     */
-    function isStorageEmptyEnough(card, minEmptyPercentage) {
-        if (!card) return false;
-
-        // 1. Suche gezielt nach dem Leaf-Element mit dem Status-Label ("568/40K Frei" oder "Lager voll")
-        const leafElements = Array.from(card.querySelectorAll('*')).filter(el => el.children.length === 0);
-        const storageLabel = leafElements.find(el => {
-            const t = el.textContent.trim().toLowerCase();
-            return t.includes('lager voll') || t.includes('/');
-        });
-
-        // 2. Extrahiere den isolierten Label-Text (oder füge als Fallback alle Leaf-Texte mit Leerzeichen zusammen)
-        const labelText = storageLabel
-            ? storageLabel.textContent.replace(/\s+/g, ' ').trim()
-            : leafElements.map(el => el.textContent.trim()).filter(Boolean).join(' ');
-
-        const lowerText = labelText.toLowerCase();
-
-        // 3. Wenn explizit "lager voll" auf der Kachel steht
-        if (lowerText.includes('lager voll')) {
-            console.log(`[LEA Storage Refill] Kachel ("${labelText.substring(0, 35)}..."): Lager ist voll (0% frei). Überspringe.`);
-            return false;
-        }
-
-        // 4. Suche nach Zahlenpaar "X / Y" (z.B. "568 / 40K Frei", "1947 / 40k", "264 / 40.000")
-        const match = labelText.match(/([\d.,]+[kK]?)\s*\/\s*([\d.,]+[kK]?)/);
-        if (match) {
-            const val1 = parseLocalStorageNumber(match[1]);
-            const val2 = parseLocalStorageNumber(match[2]);
-
-            if (val2 > 0) {
-                let freeAmount = val1;
-                const totalCapacity = val2;
-
-                // Falls die erste Zahl die belegte Menge darstellt (z.B. 39.736 / 40.000 belegt)
-                if (val1 > totalCapacity / 2 && !lowerText.includes('frei')) {
-                    freeAmount = Math.max(0, totalCapacity - val1);
-                }
-
-                const freePercentage = (freeAmount / totalCapacity) * 100;
-                const matchesMinLimit = freePercentage >= minEmptyPercentage;
-                console.log(`[LEA Storage Refill] Kachel: Frei ${freeAmount}/${totalCapacity} (${freePercentage.toFixed(1)}%). Benötigt: ${minEmptyPercentage}% -> ${matchesMinLimit ? 'Befüllen!' : 'Überspringen'}`);
-                return matchesMinLimit;
-            }
-        }
-
-        console.log(`[LEA Storage Refill] Kein eindeutiges Lager-Statuslabel auf Kachel erkannt ("${labelText.substring(0, 50)}"). Betrete zur Sicherheit.`);
-        return true;
     }
 
     // =========================================================================
