@@ -2,12 +2,12 @@
 // @name         LEA Auto Refill
 // @namespace    lea-tools
 // @author       DonSanchos
-// @version      1.3.0
+// @version      1.3.1
 // @match        https://game.logistics-empire.com/*
 // @description  Automatisiert das Auffüllen von Rohstofflagern: Supply (Fabriken mit (AF) Präfix) und Direct-Storage (Zwischenlager mit (LMS) Präfix).
 // @run-at       document-idle
 // @grant        none
-// @require      https://gist.githubusercontent.com/XschlexX/78f39700e68ad2adac12565ef1014e13/raw/lea-shared-helpers.js?v=1.0.30
+// @require      https://gist.githubusercontent.com/XschlexX/78f39700e68ad2adac12565ef1014e13/raw/lea-shared-helpers.js?v=1.0.31
 // @updateURL    https://gist.githubusercontent.com/XschlexX/78f39700e68ad2adac12565ef1014e13/raw/lea-auto-refill.user.js
 // @downloadURL  https://gist.githubusercontent.com/XschlexX/78f39700e68ad2adac12565ef1014e13/raw/lea-auto-refill.user.js
 // ==/UserScript==
@@ -47,11 +47,7 @@
     // INITIALISIERUNG & ENTRY POINT
     // =========================================================================
 
-    if (document.readyState === 'loading') {
-        window.addEventListener('DOMContentLoaded', init);
-    } else {
-        init();
-    }
+    onReady(init);
 
     /**
      * Initialisiert das Userscript und meldet die Funktion im LEA Auto-Menü an.
@@ -348,7 +344,7 @@
         await wait(400); // Kurzer Rendering-Puffer
 
         // "Intern anfordern" Button suchen
-        const internBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('Intern anfordern'));
+        const internBtn = findButtonByText('Intern anfordern');
 
         if (!internBtn) {
             console.log('[LEA Supply Refill] Kein "Intern anfordern" Button. Gehe zurück.');
@@ -405,8 +401,8 @@
     async function waitForFactoryToLoad(timeoutMs = 4000) {
         const startTime = Date.now();
         while (Date.now() - startTime < timeoutMs) {
-            const hasInternBtn = Array.from(document.querySelectorAll('button')).some(b => b.textContent.includes('Intern anfordern') || b.textContent.includes('Extern kaufen'));
-            const backBtn = document.querySelector('.bottom-navigation button[show-divider]') || document.querySelector('.bottom-navigation button:first-child');
+            const hasInternBtn = !!(findButtonByText('Intern anfordern') || findButtonByText('Extern kaufen'));
+            const backBtn = getBackButton();
             if (hasInternBtn && backBtn) {
                 return true;
             }

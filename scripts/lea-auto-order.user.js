@@ -2,12 +2,12 @@
 // @name         LEA Auto Order
 // @namespace    lea-tools
 // @author       DonSanchos
-// @version      1.2.0
+// @version      1.2.1
 // @match        https://game.logistics-empire.com/*
 // @description  Automatischer Assistent. 1-Klick Abarbeitung von Aufträgen im Handelszentrum.
 // @run-at       document-idle
 // @grant        none
-// @require      https://gist.githubusercontent.com/XschlexX/78f39700e68ad2adac12565ef1014e13/raw/lea-shared-helpers.js?v=1.0.13
+// @require      https://gist.githubusercontent.com/XschlexX/78f39700e68ad2adac12565ef1014e13/raw/lea-shared-helpers.js?v=1.0.31
 // @updateURL    https://gist.githubusercontent.com/XschlexX/78f39700e68ad2adac12565ef1014e13/raw/lea-auto-order.user.js
 // @downloadURL  https://gist.githubusercontent.com/XschlexX/78f39700e68ad2adac12565ef1014e13/raw/lea-auto-order.user.js
 // ==/UserScript==
@@ -550,7 +550,7 @@
     // =========================================================================
 
     function init() {
-        console.log('[LEF Auto Order] Initialisiert v1.2.0 (1-Klick Premium Flow)');
+        console.log('[LEF Auto Order] Initialisiert v1.2.1 (1-Klick Premium Flow)');
 
         injectAutoStartButton();
 
@@ -574,24 +574,11 @@
         // Passive Überprüfung der Lieferzeit für manuelles Spielen
         setInterval(passiveCheckDeliveryTime, 200);
 
-        let isHandlingMutations = false;
-        const observer = new MutationObserver(() => {
-            if (!isHandlingMutations) {
-                isHandlingMutations = true;
-                requestAnimationFrame(() => {
-                    injectAutoStartButton();
-                    isHandlingMutations = false;
-                });
-            }
-        });
-
-        observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+        observeDom(() => {
+            injectAutoStartButton();
+        }, { childList: true, subtree: true, characterData: true });
     }
 
-    if (document.readyState === 'loading') {
-        window.addEventListener('DOMContentLoaded', init);
-    } else {
-        init();
-    }
+    onReady(init);
 
 })();

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LEA Shared Helpers
 // @namespace    lea-tools
-// @version      1.0.30
+// @version      1.0.31
 // @description  Gemeinsame Hilfsfunktionen und Konstanten für LEA Assistant Skripte.
 // @author       DonSanchos
 // @match        https://game.logistics-empire.com/*
@@ -156,6 +156,56 @@ var LEA_AUTO_MENU = window.LEA_AUTO_MENU;
 // Basis Wartefunktion
 function wait(ms) {
     return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+// Führt fn aus, sobald das DOM bereit ist (sofort, falls es das schon ist)
+function onReady(fn) {
+    if (document.readyState === 'loading') {
+        window.addEventListener('DOMContentLoaded', fn);
+    } else {
+        fn();
+    }
+}
+
+// Beobachtet DOM-Änderungen und ruft callback gebündelt pro Frame auf (requestAnimationFrame-Gate)
+function observeDom(callback, options = { childList: true, subtree: true }) {
+    let pending = false;
+    const observer = new MutationObserver(() => {
+        if (pending) return;
+        pending = true;
+        requestAnimationFrame(() => {
+            try {
+                callback();
+            } finally {
+                pending = false;
+            }
+        });
+    });
+    observer.observe(document.body, options);
+    return observer;
+}
+
+// Findet einen Button anhand seines Textes. exact=true vergleicht den getrimmten Text, sonst "enthält".
+function findButtonByText(text, root = document, exact = false) {
+    return Array.from(root.querySelectorAll('button')).find(b =>
+        exact ? b.textContent.trim() === text : b.textContent.includes(text)
+    ) || null;
+}
+
+// Bestätigt eine Eingabe (change + blur) auf dem aktiven Element und optional einem Container
+function commitInput(element = null) {
+    const targets = [document.activeElement, element].filter(el => el && typeof el.blur === 'function');
+    targets.forEach(el => {
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+        el.dispatchEvent(new Event('blur', { bubbles: true }));
+        el.blur();
+    });
+}
+
+// Liefert den Zurück-Button der unteren Navigation
+function getBackButton() {
+    return document.querySelector('.bottom-navigation button[show-divider]') ||
+        document.querySelector('.bottom-navigation button:first-child');
 }
 
 // Wartet auf das Erscheinen eines Elements im DOM. Optional mit Abbruchbedingung (z.B. stopRequested)
@@ -508,8 +558,7 @@ async function simulateTyping(element, text) {
 
 // Klickt auf den Zurück-Button, um zur vorherigen Ansicht zu gelangen
 async function goBack() {
-    const backBtn = document.querySelector('.bottom-navigation button[show-divider]') ||
-        document.querySelector('.bottom-navigation button:first-child') ||
+    const backBtn = getBackButton() ||
         document.querySelector('button.variant--neutral img[src*="arrow-back"]')?.closest('button');
     if (backBtn) {
         console.log('[LEA Helpers] Klicke Zurück-Button...');

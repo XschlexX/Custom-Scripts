@@ -2,7 +2,7 @@
 // @name         LEA Production Change
 // @namespace    lea-tools
 // @author       DonSanchos
-// @version      1.1.4
+// @version      1.1.5
 // @match        https://game.logistics-empire.com/*
 // @description  Aendert die Produktion in den Produktionslinien per Knopfdruck.
 // @run-at       document-idle
@@ -525,7 +525,7 @@
 
                     if (dialogAppeared) {
                         const dialog = document.querySelector(SELECTOR_DIALOG);
-                        const okBtn = Array.from(dialog.querySelectorAll('button')).find(btn => btn.textContent.trim() === 'OK');
+                        const okBtn = findButtonByText('OK', dialog, true);
                         if (okBtn) {
                             console.log(`[LEA Auto Prod Change] Bestätigungsdialog gefunden, klicke OK.`);
                             okBtn.click();
@@ -568,28 +568,14 @@
      * Initialisiert das Skript und startet den MutationObserver.
      */
     function init() {
-        console.log('[LEA Auto Prod Change] Initialisiert v1.1.4');
+        console.log('[LEA Auto Prod Change] Initialisiert v1.1.5');
 
         injectProductionChangeButton();
 
-        let isHandlingMutations = false;
-        const observer = new MutationObserver(() => {
-            if (!isHandlingMutations) {
-                isHandlingMutations = true;
-                requestAnimationFrame(() => {
-                    injectProductionChangeButton();
-                    isHandlingMutations = false;
-                });
-            }
+        observeDom(() => {
+            injectProductionChangeButton();
         });
-
-        // Wir überwachen DOM-Änderungen, damit der Button auftaucht, wenn man ein Gebäude öffnet
-        observer.observe(document.body, { childList: true, subtree: true });
     }
 
-    if (document.readyState === 'loading') {
-        window.addEventListener('DOMContentLoaded', init);
-    } else {
-        init();
-    }
+    onReady(init);
 })();

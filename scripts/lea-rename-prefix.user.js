@@ -2,12 +2,12 @@
 // @name         LEA Rename Prefix
 // @namespace    lea-tools
 // @author       DonSanchos
-// @version      1.0.0
+// @version      1.0.1
 // @match        https://game.logistics-empire.com/*
 // @description  Fügt dem "Gebäude umbenennen"-Dialog Buttons hinzu, die konfigurierbare Prefixe (z. B. (AF), (LIM), (MS)) vor den Namen setzen oder entfernen.
 // @run-at       document-idle
 // @grant        none
-// @require      https://gist.githubusercontent.com/XschlexX/78f39700e68ad2adac12565ef1014e13/raw/lea-shared-helpers.js?v=1.0.26
+// @require      https://gist.githubusercontent.com/XschlexX/78f39700e68ad2adac12565ef1014e13/raw/lea-shared-helpers.js?v=1.0.31
 // @updateURL    https://gist.githubusercontent.com/XschlexX/78f39700e68ad2adac12565ef1014e13/raw/lea-rename-prefix.user.js
 // @downloadURL  https://gist.githubusercontent.com/XschlexX/78f39700e68ad2adac12565ef1014e13/raw/lea-rename-prefix.user.js
 // ==/UserScript==
@@ -149,18 +149,11 @@
     // INIT & OBSERVER
     // -----------------------------------------------------------------------
     function init() {
-        console.log('[LEA Rename Prefix] Initialisiert v1.0.0');
+        console.log('[LEA Rename Prefix] Initialisiert v1.0.1');
 
-        let isHandlingMutations = false;
-        const observer = new MutationObserver(() => {
-            if (isHandlingMutations) return;
-            isHandlingMutations = true;
-            requestAnimationFrame(() => {
-                injectPrefixButtons();
-                isHandlingMutations = false;
-            });
+        observeDom(() => {
+            injectPrefixButtons();
         });
-        observer.observe(document.body, { childList: true, subtree: true });
 
         // Geänderte Prefix-Liste in den Einstellungen sofort übernehmen
         document.addEventListener('lea-settings-changed', () => {
@@ -169,9 +162,5 @@
         });
     }
 
-    if (document.readyState === 'loading') {
-        window.addEventListener('DOMContentLoaded', init);
-    } else {
-        init();
-    }
+    onReady(init);
 })();

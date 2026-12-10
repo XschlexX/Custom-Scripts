@@ -2,12 +2,12 @@
 // @name         LEA Auto Menu
 // @namespace    lea-tools
 // @author       DonSanchos
-// @version      1.0.2
+// @version      1.0.3
 // @match        https://game.logistics-empire.com/*
 // @description  Fasst die Auto-Funktionen (Storage, Supply, ...) in der Gebäudeübersicht in einem Button mit Untermenü zusammen.
 // @run-at       document-idle
 // @grant        none
-// @require      https://gist.githubusercontent.com/XschlexX/78f39700e68ad2adac12565ef1014e13/raw/lea-shared-helpers.js?v=1.0.27
+// @require      https://gist.githubusercontent.com/XschlexX/78f39700e68ad2adac12565ef1014e13/raw/lea-shared-helpers.js?v=1.0.31
 // @updateURL    https://gist.githubusercontent.com/XschlexX/78f39700e68ad2adac12565ef1014e13/raw/lea-auto-menu.user.js
 // @downloadURL  https://gist.githubusercontent.com/XschlexX/78f39700e68ad2adac12565ef1014e13/raw/lea-auto-menu.user.js
 // ==/UserScript==
@@ -132,19 +132,12 @@
     // INIT & OBSERVER
     // -----------------------------------------------------------------------
     function init() {
-        console.log('[LEA Auto Menu] Initialisiert v1.0.2');
+        console.log('[LEA Auto Menu] Initialisiert v1.0.3');
         ensureMenu();
 
-        let isHandlingMutations = false;
-        const observer = new MutationObserver(() => {
-            if (isHandlingMutations) return;
-            isHandlingMutations = true;
-            requestAnimationFrame(() => {
-                ensureMenu();
-                isHandlingMutations = false;
-            });
+        observeDom(() => {
+            ensureMenu();
         });
-        observer.observe(document.body, { childList: true, subtree: true });
 
         // Klick außerhalb schließt das Untermenü
         document.addEventListener('click', () => {
@@ -158,9 +151,5 @@
         document.addEventListener('lea-settings-changed', refresh);
     }
 
-    if (document.readyState === 'loading') {
-        window.addEventListener('DOMContentLoaded', init);
-    } else {
-        init();
-    }
+    onReady(init);
 })();

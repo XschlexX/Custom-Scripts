@@ -2,12 +2,12 @@
 // @name         LEA Building Filter
 // @namespace    lea-tools
 // @author       DonSanchos
-// @version      1.3.1
+// @version      1.3.2
 // @match        https://game.logistics-empire.com/*
 // @description  Fasst alle Gebäude-Filter (Produktion pausiert, Fusion, Storage, Direct-Storage, Supply, Custom) in einem Trichter-Dropdown der Gebäudeübersicht zusammen.
 // @run-at       document-idle
 // @grant        none
-// @require      https://gist.githubusercontent.com/XschlexX/78f39700e68ad2adac12565ef1014e13/raw/lea-shared-helpers.js?v=1.0.29
+// @require      https://gist.githubusercontent.com/XschlexX/78f39700e68ad2adac12565ef1014e13/raw/lea-shared-helpers.js?v=1.0.31
 // @updateURL    https://gist.githubusercontent.com/XschlexX/78f39700e68ad2adac12565ef1014e13/raw/lea-building-filter.user.js
 // @downloadURL  https://gist.githubusercontent.com/XschlexX/78f39700e68ad2adac12565ef1014e13/raw/lea-building-filter.user.js
 // ==/UserScript==
@@ -455,28 +455,19 @@
     // INIT & OBSERVER
     // -----------------------------------------------------------------------
     function init() {
-        console.log('[LEA Building Filter] Initialisiert v1.3.1 (Filter-Dropdown)');
+        console.log('[LEA Building Filter] Initialisiert v1.3.2 (Filter-Dropdown)');
 
         injectFilterButtons();
         applyFilter();
 
         // MutationObserver fängt an, wenn sich das DOM ändert (z.B. durch Virtual Scrolling oder Menüwechsel)
-        let isHandlingMutations = false;
-        const observer = new MutationObserver(() => {
-            if (!isHandlingMutations) {
-                isHandlingMutations = true;
-                requestAnimationFrame(() => {
-                    injectFilterButtons();
-                    // Wenn ein Filter aktiv ist, müssen wir ihn auf neu aufgetauchte Gebäude anwenden
-                    if (Object.values(activeFilters).some(v => v)) {
-                        applyFilter();
-                    }
-                    isHandlingMutations = false;
-                });
+        observeDom(() => {
+            injectFilterButtons();
+            // Wenn ein Filter aktiv ist, müssen wir ihn auf neu aufgetauchte Gebäude anwenden
+            if (Object.values(activeFilters).some(v => v)) {
+                applyFilter();
             }
         });
-
-        observer.observe(document.body, { childList: true, subtree: true });
 
         // Event-Listener für live Einstellungsänderungen
         document.addEventListener('lea-settings-changed', () => {
@@ -486,9 +477,5 @@
         });
     }
 
-    if (document.readyState === 'loading') {
-        window.addEventListener('DOMContentLoaded', init);
-    } else {
-        init();
-    }
+    onReady(init);
 })();

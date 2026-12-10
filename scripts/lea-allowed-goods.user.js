@@ -2,12 +2,12 @@
 // @name         LEA Allowed Goods Distribution
 // @namespace    lea-tools
 // @author       DonSanchos
-// @version      1.0.1
+// @version      1.0.2
 // @match        https://game.logistics-empire.com/*
 // @description  Fügt dem "Erlaubte Waren"-Dialog eines Lagers einen Button hinzu, der die Lagerkapazität gleichmäßig auf alle erlaubten Waren verteilt (Limit-Felder).
 // @run-at       document-idle
 // @grant        none
-// @require      https://gist.githubusercontent.com/XschlexX/78f39700e68ad2adac12565ef1014e13/raw/lea-shared-helpers.js?v=1.0.30
+// @require      https://gist.githubusercontent.com/XschlexX/78f39700e68ad2adac12565ef1014e13/raw/lea-shared-helpers.js?v=1.0.31
 // @updateURL    https://gist.githubusercontent.com/XschlexX/78f39700e68ad2adac12565ef1014e13/raw/lea-allowed-goods.user.js
 // @downloadURL  https://gist.githubusercontent.com/XschlexX/78f39700e68ad2adac12565ef1014e13/raw/lea-allowed-goods.user.js
 // ==/UserScript==
@@ -77,12 +77,7 @@
     /** Tippt einen Wert in ein Limit-Feld (gleiche Technik wie Auto Fill Goods) und bestätigt per Blur. */
     async function setLimit(field, value) {
         await simulateTyping(field, value);
-        const active = document.activeElement;
-        if (active && typeof active.blur === 'function') {
-            active.dispatchEvent(new Event('change', { bubbles: true }));
-            active.dispatchEvent(new Event('blur', { bubbles: true }));
-            active.blur();
-        }
+        commitInput();
         await wait(100);
         const now = parseInt(field.getAttribute('aria-valuenow'), 10);
         if (now !== value) {
@@ -166,23 +161,12 @@
     // INIT & OBSERVER
     // -----------------------------------------------------------------------
     function init() {
-        console.log('[LEA Allowed Goods] Initialisiert v1.0.1');
+        console.log('[LEA Allowed Goods] Initialisiert v1.0.2');
 
-        let isHandlingMutations = false;
-        const observer = new MutationObserver(() => {
-            if (isHandlingMutations) return;
-            isHandlingMutations = true;
-            requestAnimationFrame(() => {
-                injectButton();
-                isHandlingMutations = false;
-            });
+        observeDom(() => {
+            injectButton();
         });
-        observer.observe(document.body, { childList: true, subtree: true });
     }
 
-    if (document.readyState === 'loading') {
-        window.addEventListener('DOMContentLoaded', init);
-    } else {
-        init();
-    }
+    onReady(init);
 })();

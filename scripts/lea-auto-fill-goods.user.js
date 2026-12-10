@@ -2,7 +2,7 @@
 // @name         LEA Auto Fill Goods
 // @namespace    lea-tools
 // @author       DonSanchos
-// @version      1.1.27
+// @version      1.1.28
 // @match        https://game.logistics-empire.com/*
 // @description  Füllt Waren im Lager gleichmäßig bis zur maximalen Kapazität auf.
 // @grant        none
@@ -56,22 +56,6 @@
         return parseAmount(text);
     }
 
-    // Helper: Blurt das Eingabefeld und das aktive Element, um Änderungen zu bestätigen (commit)
-    function blurInput(inputContainer) {
-        if (!inputContainer) return;
-        
-        const activeEl = document.activeElement;
-        if (activeEl && typeof activeEl.blur === 'function') {
-            activeEl.dispatchEvent(new Event('change', { bubbles: true }));
-            activeEl.dispatchEvent(new Event('blur', { bubbles: true }));
-            activeEl.blur();
-        }
-        
-        inputContainer.dispatchEvent(new Event('change', { bubbles: true }));
-        inputContainer.dispatchEvent(new Event('blur', { bubbles: true }));
-        inputContainer.blur();
-    }
-
     async function handleAutoFill() {
         console.log("[LEA Auto Fill] Start...");
 
@@ -89,7 +73,7 @@
         console.log("[LEA Auto Fill] Gesamtkapazität:", totalCapacity);
 
         // 2. "Intern anfordern" klicken BEVOR die Waren gelesen werden
-        const internBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('Intern anfordern'));
+        const internBtn = findButtonByText('Intern anfordern');
         if (internBtn) {
             console.log("[LEA Auto Fill] Klicke auf 'Intern anfordern'...");
             simulateClick(internBtn);
@@ -310,7 +294,7 @@
                 remaining[good.imgSrc] -= amountToTake;
 
                 if (goodsImg) simulateClick(goodsImg);
-                blurInput(inputContainer); // Fokussierung aufheben, um den Wert im Spiel zu registrieren (commit)
+                commitInput(inputContainer); // Fokussierung aufheben, um den Wert im Spiel zu registrieren (commit)
 
                 // Warte dynamisch, bis der Wert im DOM aktualisiert wurde (maximal 500ms)
                 let actualTyped = 0;
@@ -388,7 +372,7 @@
             if (difference > tolerance && supplierMax > maxGoodRemaining) {
                 console.log(`  ${maxGoodName}: Tippe ${maxGoodRemaining} ein (freier Platz ${freeSpace} > Bedarf ${maxGoodRemaining} [Diff ${difference} > Toleranz ${tolerance}]).`);
                 await simulateTyping(inputContainer, maxGoodRemaining);
-                blurInput(inputContainer); // Fokussierung aufheben, um den Wert im Spiel zu registrieren (commit)
+                commitInput(inputContainer); // Fokussierung aufheben, um den Wert im Spiel zu registrieren (commit)
 
                 // Warte dynamisch auf das Update im DOM
                 let actualTyped = 0;
@@ -416,16 +400,16 @@
 
                 // Schritt 2: MAX-Button suchen
                 const parent = inputContainer.parentElement;
-                let maxBtn = parent ? Array.from(parent.querySelectorAll('button')).find(b => b.textContent.trim() === 'MAX') : null;
+                let maxBtn = parent ? findButtonByText('MAX', parent, true) : null;
                 if (!maxBtn && rowEl) {
-                    maxBtn = Array.from(rowEl.querySelectorAll('button')).find(b => b.textContent.trim() === 'MAX');
+                    maxBtn = findButtonByText('MAX', rowEl, true);
                 }
 
                 if (maxBtn) {
                     console.log(`  ${maxGoodName}: MAX-Button klicken. (Lagerplatz: ${freeSpace}, Lieferant: ${supplierMax}, noch benötigt: ${maxGoodRemaining})`);
                     simulateClick(maxBtn);
                     maxButtonClicked = true;
-                    blurInput(inputContainer); // Fokussierung aufheben, um den Wert im Spiel zu registrieren (commit)
+                    commitInput(inputContainer); // Fokussierung aufheben, um den Wert im Spiel zu registrieren (commit)
 
                     // Warte dynamisch auf das Update im DOM
                     let actualTyped = 0;
@@ -480,7 +464,7 @@
 
         // Prüfen, ob es sich um ein Lager handelt (anhand typischer Elemente)
         const isStorage = Array.from(document.querySelectorAll('.text-h2, h2')).some(el => el.textContent.includes('Kapazität:')) ||
-            Array.from(document.querySelectorAll('button')).some(b => b.textContent.includes('Intern anfordern'));
+            !!findButtonByText('Intern anfordern');
 
         if (!isStorage) {
             const existingBtn = document.getElementById(INJECT_BTN_ID);
@@ -519,24 +503,11 @@
     function init() {
         console.log('[LEA Auto Fill] Initialisiert v1.1.24');
 
-        let isHandlingMutations = false;
-        const observer = new MutationObserver(() => {
-            if (!isHandlingMutations) {
-                isHandlingMutations = true;
-                requestAnimationFrame(() => {
-                    injectButton();
-                    isHandlingMutations = false;
-                });
-            }
+        observeDom(() => {
+            injectButton();
         });
-
-        observer.observe(document.body, { childList: true, subtree: true });
     }
 
-    if (document.readyState === 'loading') {
-        window.addEventListener('DOMContentLoaded', init);
-    } else {
-        init();
-    }
+    onReady(init);
 
 })();
