@@ -1,5 +1,5 @@
 // ==UserScript==
-// @name         LEA Auto Order Assistant
+// @name         LEA Auto Order
 // @namespace    lea-tools
 // @author       DonSanchos
 // @version      1.2.0

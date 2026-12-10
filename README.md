@@ -20,13 +20,13 @@ Private Entwicklungsquelle. Ausgeliefert werden die Skripte über ein Secret Gis
 | `lea-settings` | Einstellungsdialog (Prefixe, Grenzwerte, Ausnahmen) |
 | `lea-auto-menu` | Header-Button "Auto" mit Untermenü (Storage, Direct-Storage, Supply) |
 | `lea-auto-storage-refill` | Auto-Befüllung der Lager mit Storage-Prefix |
-| `lea-auto-supply-refill` | Rohstoff-Nachschub für Fabriken (Supply) und Zwischenlager (Direct-Storage) |
+| `lea-auto-refill` | Rohstoff-Nachschub für Fabriken (Supply) und Zwischenlager (Direct-Storage) |
 | `lea-auto-fill-goods` | Mengen im Transport-Assistenten automatisch füllen |
-| `lea-custom-filter` | Filter-Dropdown (Produktion pausiert, Fusion, Prefix-Filter) |
+| `lea-building-filter` | Filter-Dropdown (Produktion pausiert, Fusion, Prefix-Filter) |
 | `lea-rename-prefix` | Prefix-Buttons im Umbenennen-Dialog |
 | `lea-allowed-goods` | Lagerkapazität gleichmäßig auf erlaubte Waren verteilen |
 | `lea-auto-order` | Aufträge automatisieren |
-| `lea-auto-produktion-change` | Produktion automatisch wechseln |
+| `lea-production-change` | Produktion automatisch wechseln |
 
 ## Veröffentlichen
 

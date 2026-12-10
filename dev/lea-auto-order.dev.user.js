@@ -1,5 +1,5 @@
 // ==UserScript==
-// @name         [DEV] LEA Auto Order Assistant
+// @name         [DEV] LEA Auto Order
 // @namespace    lea-tools-dev
 // @version      1.0.2
 // @match        https://game.logistics-empire.com/*

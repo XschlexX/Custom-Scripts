@@ -1,5 +1,5 @@
 // ==UserScript==
-// @name         LEA Auto Produktion Change
+// @name         LEA Production Change
 // @namespace    lea-tools
 // @author       DonSanchos
 // @version      1.1.4
@@ -8,8 +8,8 @@
 // @run-at       document-idle
 // @grant        none
 // @require      https://gist.githubusercontent.com/XschlexX/78f39700e68ad2adac12565ef1014e13/raw/lea-shared-helpers.js
-// @updateURL    https://gist.githubusercontent.com/XschlexX/78f39700e68ad2adac12565ef1014e13/raw/lea-auto-produktion-change.user.js
-// @downloadURL  https://gist.githubusercontent.com/XschlexX/78f39700e68ad2adac12565ef1014e13/raw/lea-auto-produktion-change.user.js
+// @updateURL    https://gist.githubusercontent.com/XschlexX/78f39700e68ad2adac12565ef1014e13/raw/lea-production-change.user.js
+// @downloadURL  https://gist.githubusercontent.com/XschlexX/78f39700e68ad2adac12565ef1014e13/raw/lea-production-change.user.js
 // ==/UserScript==
 
 (function () {

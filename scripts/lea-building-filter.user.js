@@ -1,5 +1,5 @@
 // ==UserScript==
-// @name         LEA Custom Filter
+// @name         LEA Building Filter
 // @namespace    lea-tools
 // @author       DonSanchos
 // @version      1.3.1
@@ -8,8 +8,8 @@
 // @run-at       document-idle
 // @grant        none
 // @require      https://gist.githubusercontent.com/XschlexX/78f39700e68ad2adac12565ef1014e13/raw/lea-shared-helpers.js?v=1.0.29
-// @updateURL    https://gist.githubusercontent.com/XschlexX/78f39700e68ad2adac12565ef1014e13/raw/lea-custom-filter.user.js
-// @downloadURL  https://gist.githubusercontent.com/XschlexX/78f39700e68ad2adac12565ef1014e13/raw/lea-custom-filter.user.js
+// @updateURL    https://gist.githubusercontent.com/XschlexX/78f39700e68ad2adac12565ef1014e13/raw/lea-building-filter.user.js
+// @downloadURL  https://gist.githubusercontent.com/XschlexX/78f39700e68ad2adac12565ef1014e13/raw/lea-building-filter.user.js
 // ==/UserScript==
 
 (function () {
@@ -455,7 +455,7 @@
     // INIT & OBSERVER
     // -----------------------------------------------------------------------
     function init() {
-        console.log('[LEA Custom Filter] Initialisiert v1.3.1 (Filter-Dropdown)');
+        console.log('[LEA Building Filter] Initialisiert v1.3.1 (Filter-Dropdown)');
 
         injectFilterButtons();
         applyFilter();

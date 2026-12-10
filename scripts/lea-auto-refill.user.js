@@ -1,5 +1,5 @@
 // ==UserScript==
-// @name         LEA Auto Supply Refill
+// @name         LEA Auto Refill
 // @namespace    lea-tools
 // @author       DonSanchos
 // @version      1.3.0
@@ -8,8 +8,8 @@
 // @run-at       document-idle
 // @grant        none
 // @require      https://gist.githubusercontent.com/XschlexX/78f39700e68ad2adac12565ef1014e13/raw/lea-shared-helpers.js?v=1.0.30
-// @updateURL    https://gist.githubusercontent.com/XschlexX/78f39700e68ad2adac12565ef1014e13/raw/lea-auto-supply-refill.user.js
-// @downloadURL  https://gist.githubusercontent.com/XschlexX/78f39700e68ad2adac12565ef1014e13/raw/lea-auto-supply-refill.user.js
+// @updateURL    https://gist.githubusercontent.com/XschlexX/78f39700e68ad2adac12565ef1014e13/raw/lea-auto-refill.user.js
+// @downloadURL  https://gist.githubusercontent.com/XschlexX/78f39700e68ad2adac12565ef1014e13/raw/lea-auto-refill.user.js
 // ==/UserScript==
 
 (function () {
@@ -57,7 +57,7 @@
      * Initialisiert das Userscript und meldet die Funktion im LEA Auto-Menü an.
      */
     function init() {
-        console.log('[LEA Auto Supply Refill] Initialisiert (Auto-Menü: Supply, Direct-Storage)');
+        console.log('[LEA Auto Refill] Initialisiert (Auto-Menü: Supply, Direct-Storage)');
         REFILL_JOBS.forEach(job => {
             LEA_AUTO_MENU.register({
                 id: job.id,
